@@ -162,21 +162,28 @@ describe("buildRetrospective", () => {
     expect(heatmap[0]?.days[0]).toEqual({ date: "2026-01-01", contributions: 1, level: 4 });
   });
 
-  it("gradua a intensidade de cada dia em relação ao dia mais intenso", () => {
+  it("gradua a intensidade por quartis dos dias com contribuição, sem deixar um dia atípico achatar o ano", () => {
     const { heatmap } = activityOf({
       "2026-05-01": 0,
       "2026-05-02": 1,
-      "2026-05-03": 10,
-      "2026-05-04": 11,
-      "2026-05-05": 20,
-      "2026-05-06": 21,
-      "2026-05-07": 30,
-      "2026-05-08": 31,
-      "2026-05-09": 40,
+      "2026-05-03": 1,
+      "2026-05-04": 2,
+      "2026-05-05": 3,
+      "2026-05-06": 5,
+      "2026-05-07": 8,
+      "2026-05-08": 13,
+      "2026-05-09": 200, // dia atípico
     });
 
     const levels = heatmap[4]?.days.slice(0, 9).map((day) => day.level);
     expect(levels).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  });
+
+  it("dias com a mesma contagem ficam sempre no mesmo nível", () => {
+    const { heatmap } = activityOf({ "2026-05-01": 3, "2026-05-02": 3, "2026-05-03": 3, "2026-05-04": 3, "2026-05-05": 9 });
+
+    const levels = heatmap[4]?.days.slice(0, 5).map((day) => day.level);
+    expect(levels).toEqual([4, 4, 4, 4, 4]);
   });
 
   it("ano sem nenhuma contribuição não tem métricas de atividade", () => {

@@ -20,7 +20,7 @@ type Share = number;
 
 export type ContributionTypeTotal = { type: ContributionType; count: number; share: Share };
 
-/** Intensidade de um dia no heatmap: 0 é sem contribuição, 4 é o tom mais forte. */
+/** Intensidade de um dia no heatmap: 0 é sem contribuição; 1 a 4 são os quartis dos dias com contribuição. */
 export type HeatmapLevel = 0 | 1 | 2 | 3 | 4;
 
 export type HeatmapDay = { date: string; contributions: number; level: HeatmapLevel };

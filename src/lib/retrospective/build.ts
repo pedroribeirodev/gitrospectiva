@@ -58,7 +58,7 @@ function buildActivity(calendar: RawCalendarDay[], year: number): YearActivity |
   const busiestDay = findBusiestDay(days, first);
 
   return {
-    heatmap: buildHeatmap(days, year, busiestDay.contributions),
+    heatmap: buildHeatmap(days, year),
     busiestMonth: findBusiestMonth(days),
     busiestDay,
     longestStreak: findLongestStreak(days, first),
@@ -131,14 +131,29 @@ function buildWeekdays(days: RawCalendarDay[]): WeekdayTotal[] {
 
 const HEATMAP_LEVELS = 4;
 
-/** Intensidade de um dia em relação ao dia mais intenso do ano, em quatro faixas iguais. */
-function levelOf(count: number, largest: number): HeatmapLevel {
-  if (count <= 0) return 0;
-  return Math.min(HEATMAP_LEVELS, Math.ceil((count / largest) * HEATMAP_LEVELS)) as HeatmapLevel;
+/**
+ * Nível de cada contagem diária, por quartis dos dias com contribuição: o
+ * quarto mais fraco dos dias ativos fica no nível 1 e o mais forte, no 4.
+ * Assim um único dia atípico não empurra o resto do ano para o tom mais apagado.
+ * Dias com a mesma contagem ficam sempre no mesmo nível.
+ */
+function buildLevels(days: RawCalendarDay[]): Map<number, HeatmapLevel> {
+  const activeCounts = days
+    .map((day) => day.count)
+    .filter((count) => count > 0)
+    .sort((a, b) => a - b);
+  const levels = new Map<number, HeatmapLevel>();
+  // Em ordem crescente, a última posição de cada contagem diz quantos dias ativos não a superam.
+  activeCounts.forEach((count, index) => {
+    const daysUpToCount = index + 1;
+    levels.set(count, Math.ceil((daysUpToCount / activeCounts.length) * HEATMAP_LEVELS) as HeatmapLevel);
+  });
+  return levels;
 }
 
 /** Os doze meses do ano, cada um com seus dias graduados por intensidade. */
-function buildHeatmap(days: RawCalendarDay[], year: number, largest: number): HeatmapMonth[] {
+function buildHeatmap(days: RawCalendarDay[], year: number): HeatmapMonth[] {
+  const levels = buildLevels(days);
   return Array.from({ length: 12 }, (_, index) => {
     const month = index + 1;
     return {
@@ -146,7 +161,7 @@ function buildHeatmap(days: RawCalendarDay[], year: number, largest: number): He
       firstWeekday: weekdayOf(`${year}-${String(month).padStart(2, "0")}-01`),
       days: days
         .filter((day) => monthOf(day.date) === month)
-        .map((day) => ({ date: day.date, contributions: day.count, level: levelOf(day.count, largest) })),
+        .map((day) => ({ date: day.date, contributions: day.count, level: levels.get(day.count) ?? 0 })),
     };
   });
 }
