@@ -18,7 +18,7 @@ const CACHE_SECONDS = 60 * 60 * 24;
  * Aumente quando o formato de `Retrospective` mudar, para que um deploy novo
  * não sirva retrospectivas guardadas no formato antigo.
  */
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 
 /**
  * Respostas definitivas (retrospectiva, perfil inexistente, organização) ficam

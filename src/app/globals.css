@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Telas baixas (celulares pequenos): os slides apertam espaços e escondem o que é acessório. */
+@custom-variant short (@media (max-height: 700px));
+@custom-variant tiny (@media (max-height: 600px));
+
 @theme {
   --color-ink: #05080a;
   --color-surface: #0d1418;

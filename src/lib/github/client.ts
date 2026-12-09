@@ -26,8 +26,18 @@ const PROFILE_QUERY = /* GraphQL */ `
         name
         avatarUrl(size: 400)
         contributionsCollection(from: $from, to: $to) {
+          totalCommitContributions
+          totalPullRequestContributions
+          totalIssueContributions
+          totalPullRequestReviewContributions
           contributionCalendar {
             totalContributions
+            weeks {
+              contributionDays {
+                date
+                contributionCount
+              }
+            }
           }
         }
       }
@@ -44,7 +54,14 @@ type ProfileQueryResponse = {
           name: string | null;
           avatarUrl: string;
           contributionsCollection: {
-            contributionCalendar: { totalContributions: number };
+            totalCommitContributions: number;
+            totalPullRequestContributions: number;
+            totalIssueContributions: number;
+            totalPullRequestReviewContributions: number;
+            contributionCalendar: {
+              totalContributions: number;
+              weeks: { contributionDays: { date: string; contributionCount: number }[] }[];
+            };
           };
         }
       | { __typename: "Organization" }
@@ -107,13 +124,29 @@ export async function fetchRawProfileData(username: string, year: number): Promi
   if (!owner) return { kind: "not_found" };
   if (owner.__typename !== "User") return { kind: "organization" };
 
-  const totalContributions = owner.contributionsCollection?.contributionCalendar?.totalContributions;
-  if (typeof totalContributions !== "number") {
+  const collection = owner.contributionsCollection;
+  const totalContributions = collection?.contributionCalendar?.totalContributions;
+  const weeks = collection?.contributionCalendar?.weeks;
+  if (typeof totalContributions !== "number" || !Array.isArray(weeks)) {
     throw new GitHubApiError("A API do GitHub devolveu um perfil em formato inesperado.");
   }
 
   return {
     kind: "ok",
-    raw: { login: owner.login, name: owner.name, avatarUrl: owner.avatarUrl, totalContributions },
+    raw: {
+      login: owner.login,
+      name: owner.name,
+      avatarUrl: owner.avatarUrl,
+      totalContributions,
+      contributionCounts: {
+        commits: collection.totalCommitContributions ?? 0,
+        pullRequests: collection.totalPullRequestContributions ?? 0,
+        issues: collection.totalIssueContributions ?? 0,
+        reviews: collection.totalPullRequestReviewContributions ?? 0,
+      },
+      calendar: weeks.flatMap((week) =>
+        (week.contributionDays ?? []).map((day) => ({ date: day.date, count: day.contributionCount })),
+      ),
+    },
   };
 }

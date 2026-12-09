@@ -2,7 +2,52 @@
  * Todos os textos da interface, separados dos componentes.
  * Regra editorial: o humor zoa hábitos, nunca competência.
  */
+import { formatNumber } from "@/lib/format";
+import type { ContributionType } from "@/lib/retrospective/types";
+
 const SITE_NAME = "Gitrospectiva";
+
+const MONTHS = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+] as const;
+
+/** Nome do mês: 1 é janeiro, 12 é dezembro. */
+const monthName = (month: number): string => MONTHS[month - 1] ?? "";
+
+/** "14 de março" a partir de uma data AAAA-MM-DD. */
+const dayAndMonth = (date: string): string => `${Number(date.slice(8, 10))} de ${monthName(Number(date.slice(5, 7)))}`;
+
+const contributionCount = (total: number): string =>
+  `${formatNumber(total)} ${total === 1 ? "contribuição" : "contribuições"}`;
+
+const CONTRIBUTION_TYPE_NAMES: Record<ContributionType, string> = {
+  commits: "Commits",
+  pullRequests: "Pull requests",
+  issues: "Issues",
+  reviews: "Reviews",
+};
+
+/** De domingo a sábado, na mesma ordem dos dias da semana da retrospectiva. */
+const WEEKDAYS = [
+  { name: "domingo", initial: "D", quip: "Domingo era dia de descanso. Você entendeu “dia de commit”." },
+  { name: "segunda-feira", initial: "S", quip: "Segunda-feira e você já chega commitando. Suspeito, mas respeitamos." },
+  { name: "terça-feira", initial: "T", quip: "A segunda já passou e a sexta ainda não distrai. Estratégico." },
+  { name: "quarta-feira", initial: "Q", quip: "Bem no meio da semana. Nem ressaca de segunda, nem pressa de sexta." },
+  { name: "quinta-feira", initial: "Q", quip: "Quinta é a nova sexta. Pelo menos nos seus commits." },
+  { name: "sexta-feira", initial: "S", quip: "Commit na sexta todo mundo faz. O deploy a gente finge que não viu." },
+  { name: "sábado", initial: "S", quip: "Sábado é dia de side project. O sofá que espere." },
+] as const;
 
 export const texts = {
   site: {
@@ -28,12 +73,51 @@ export const texts = {
     invalid: "Isso não parece um username do GitHub. Confere se não sobrou espaço ou caractere estranho.",
   },
   loading: "Contando seus quadradinhos verdes…",
-  opening: {
+  player: {
     eyebrow: (year: number) => `${SITE_NAME} ${year}`,
+    ownCta: "Fazer a minha",
+    previous: "Slide anterior",
+    next: "Próximo slide",
+    progress: (current: number, total: number) => `Slide ${current} de ${total}`,
+  },
+  opening: {
     greeting: "Esse foi o ano de",
-    contributions: (total: number) => (total === 1 ? "contribuição" : "contribuições"),
-    inYear: (year: number) => `em ${year}`,
-    ownCta: "Quero ver a minha",
+    hint: "Toque na direita para começar",
+    emptyYear: (year: number) => `Nenhuma contribuição pública em ${year}. Ano sabático também é ano.`,
+  },
+  total: {
+    lead: (year: number) => `Em ${year} foram`,
+    unit: (total: number) => (total === 1 ? "contribuição" : "contribuições"),
+    quip: "Cada quadradinho verde conta. Até aquele “fix typo”.",
+    breakdownTitle: "De onde veio tudo isso",
+    other: (count: number) => `+ ${formatNumber(count)} entre repositórios criados e contribuições privadas`,
+    typeName: (type: ContributionType) => CONTRIBUTION_TYPE_NAMES[type],
+  },
+  calendar: { monthName, dayAndMonth, contributionCount },
+  heatmap: {
+    title: "Seu ano em quadradinhos",
+    monthShort: (month: number) => monthName(month).slice(0, 3),
+    busiestMonthLabel: "Mês mais intenso",
+    busiestDayLabel: "Dia mais intenso",
+    quip: (month: number) => `O que rolou em ${monthName(month)}? Prazo, hiperfoco ou café demais?`,
+    description: (year: number) => `Heatmap das contribuições de ${year}, mês a mês`,
+  },
+  rhythm: {
+    streakLabel: "Maior sequência",
+    streakUnit: (days: number) => (days === 1 ? "dia" : "dias seguidos"),
+    streakRange: (start: string, end: string) =>
+      start === end ? `em ${dayAndMonth(start)}` : `de ${dayAndMonth(start)} a ${dayAndMonth(end)}`,
+    streakQuip: (days: number) => {
+      if (days >= 30) return "Um mês inteiro sem pular um dia. Alguém avisa que férias existem.";
+      if (days >= 7) return "Pelo menos uma semana sem pular um dia. A corujinha do Duolingo ficaria orgulhosa.";
+      return "Quem precisa de streak quando existe vida lá fora?";
+    },
+    weekdayLabel: "Seu dia favorito",
+    weekdayName: (weekday: number) => WEEKDAYS[weekday]?.name ?? "",
+    weekdayInitial: (weekday: number) => WEEKDAYS[weekday]?.initial ?? "",
+    weekdayQuip: (weekday: number) => WEEKDAYS[weekday]?.quip ?? "",
+    weekdayDescription: (weekday: number, contributions: number) =>
+      `${WEEKDAYS[weekday]?.name ?? ""}: ${contributionCount(contributions)}`,
   },
   errors: {
     notFound: {

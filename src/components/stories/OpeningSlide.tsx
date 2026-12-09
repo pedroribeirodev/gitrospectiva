@@ -1,0 +1,39 @@
+import { motion } from "motion/react";
+import Image from "next/image";
+import { texts } from "@/content/texts";
+import type { Retrospective } from "@/lib/retrospective/types";
+import { popVariants, riseVariants } from "./motion";
+
+/** Slide de abertura: confirma de quem é a retrospectiva. Só apresenta. */
+export function OpeningSlide({ retrospective }: { retrospective: Retrospective }) {
+  const { profile, activity, year } = retrospective;
+
+  return (
+    <div className="flex flex-1 flex-col justify-center gap-8 short:gap-5">
+      <motion.div variants={popVariants} className="origin-left">
+        <Image
+          src={profile.avatarUrl}
+          alt=""
+          width={160}
+          height={160}
+          preload
+          className="size-40 short:size-28 rounded-full border-4 border-contrib bg-surface object-cover"
+        />
+      </motion.div>
+      <motion.div variants={riseVariants}>
+        <p className="text-xl text-fog">{texts.opening.greeting}</p>
+        <h1 className="break-words text-5xl font-bold leading-[1.02] tracking-tight">{profile.displayName}</h1>
+        <p className="mt-3 font-mono text-lg text-contrib">@{profile.login}</p>
+      </motion.div>
+      <motion.p variants={riseVariants} className="text-lg text-fog">
+        {activity ? (
+          <>
+            {texts.opening.hint} <span aria-hidden>→</span>
+          </>
+        ) : (
+          texts.opening.emptyYear(year)
+        )}
+      </motion.p>
+    </div>
+  );
+}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ErrorScreen } from "@/components/ErrorScreen";
-import { OpeningSlide } from "@/components/OpeningSlide";
+import { StoryPlayer } from "@/components/stories/StoryPlayer";
 import { texts } from "@/content/texts";
 import { getRetrospective, type RetrospectiveResult } from "@/lib/retrospective/get";
 import { retrospectivePath, SUPPORTED_YEAR } from "@/lib/retrospective/routes";
@@ -62,7 +62,7 @@ export default async function RetrospectivePage({ params }: Props) {
   const { year, username } = await resolveParams(params);
   const result = await getRetrospective(username, year);
 
-  if (result.kind === "ok") return <OpeningSlide retrospective={result.retrospective} />;
+  if (result.kind === "ok") return <StoryPlayer retrospective={result.retrospective} />;
 
   const error = describeFailure(result.kind, username);
   return result.kind === "unavailable" ? (
