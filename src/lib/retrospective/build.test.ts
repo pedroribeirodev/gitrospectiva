@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildRetrospective } from "./build";
-import type { RawCalendarDay, RawProfileData } from "./types";
+import type { RawCalendarDay, RawProfileData, RawRepositoryContribution } from "./types";
 
 const YEAR = 2026;
 
@@ -24,8 +24,18 @@ const rawProfile = (overrides: Partial<RawProfileData> = {}): RawProfileData => 
   totalContributions: 1234,
   contributionCounts: { commits: 0, pullRequests: 0, issues: 0, reviews: 0 },
   calendar: calendar(),
+  repositoryContributions: [],
+  ownedRepositories: [],
+  followers: 0,
   ...overrides,
 });
+
+/** Contribuições em um repositório, sem linguagens a menos que informadas. */
+const inRepository = (
+  nameWithOwner: string,
+  contributions: number,
+  languages: RawRepositoryContribution["languages"] = [],
+): RawRepositoryContribution => ({ nameWithOwner, contributions, languages });
 
 /** Retrospectiva de um perfil cujo calendário tem só os dias informados. */
 const activityOf = (counts: Record<string, number>) => {
@@ -201,5 +211,160 @@ describe("buildRetrospective", () => {
     expect(activity?.busiestDay).toEqual({ date: "2026-01-01", contributions: 2 });
     expect(activity?.longestStreak.days).toBe(1);
     expect(activity?.heatmap).toHaveLength(12);
+  });
+
+  it("lista os três repositórios com mais contribuições, do maior para o menor", () => {
+    const { topRepositories } = buildRetrospective(
+      rawProfile({
+        repositoryContributions: [
+          inRepository("octocat/dotfiles", 5),
+          inRepository("octocat/hello-world", 120),
+          inRepository("github/docs", 30),
+          inRepository("octocat/spoon-knife", 60),
+        ],
+      }),
+      YEAR,
+    );
+
+    expect(topRepositories).toEqual([
+      { nameWithOwner: "octocat/hello-world", owner: "octocat", name: "hello-world", contributions: 120, share: 1 },
+      { nameWithOwner: "octocat/spoon-knife", owner: "octocat", name: "spoon-knife", contributions: 60, share: 0.5 },
+      { nameWithOwner: "github/docs", owner: "github", name: "docs", contributions: 30, share: 0.25 },
+    ]);
+  });
+
+  it("soma as contribuições de tipos diferentes no mesmo repositório", () => {
+    const { topRepositories } = buildRetrospective(
+      rawProfile({
+        repositoryContributions: [
+          inRepository("octocat/hello-world", 10), // commits
+          inRepository("github/docs", 15), // commits
+          inRepository("octocat/hello-world", 4), // pull requests
+          inRepository("octocat/hello-world", 6), // reviews
+        ],
+      }),
+      YEAR,
+    );
+
+    expect(topRepositories.map(({ nameWithOwner, contributions }) => [nameWithOwner, contributions])).toEqual([
+      ["octocat/hello-world", 20],
+      ["github/docs", 15],
+    ]);
+  });
+
+  it("em caso de empate entre repositórios, segue a ordem alfabética", () => {
+    const { topRepositories } = buildRetrospective(
+      rawProfile({
+        repositoryContributions: [
+          inRepository("octocat/zeta", 7),
+          inRepository("octocat/beta", 7),
+          inRepository("octocat/alpha", 7),
+          inRepository("octocat/gamma", 7),
+        ],
+      }),
+      YEAR,
+    );
+
+    expect(topRepositories.map((repository) => repository.name)).toEqual(["alpha", "beta", "gamma"]);
+  });
+
+  it("perfil com menos de três repositórios lista só os que existem, sem os zerados", () => {
+    const { topRepositories } = buildRetrospective(
+      rawProfile({
+        repositoryContributions: [inRepository("octocat/hello-world", 9), inRepository("octocat/parado", 0)],
+      }),
+      YEAR,
+    );
+
+    expect(topRepositories.map((repository) => repository.name)).toEqual(["hello-world"]);
+  });
+
+  it("pondera as linguagens pelas contribuições em cada repositório, não pelo tamanho do repositório", () => {
+    const { topLanguages } = buildRetrospective(
+      rawProfile({
+        repositoryContributions: [
+          // Repositório gigante, mas com poucas contribuições: não pode dominar o ano.
+          inRepository("torvalds/linux", 10, [{ name: "C", color: "#555555", size: 1_000_000_000 }]),
+          inRepository("octocat/site", 90, [
+            { name: "TypeScript", color: "#3178c6", size: 3_000 },
+            { name: "CSS", color: "#663399", size: 1_000 },
+          ]),
+        ],
+      }),
+      YEAR,
+    );
+
+    expect(topLanguages).toEqual([
+      { name: "TypeScript", color: "#3178c6", fraction: 0.675, share: 1 },
+      { name: "CSS", color: "#663399", fraction: 0.225, share: 0.225 / 0.675 },
+      { name: "C", color: "#555555", fraction: 0.1, share: 0.1 / 0.675 },
+    ]);
+  });
+
+  it("soma a mesma linguagem entre repositórios e fica com as cinco maiores", () => {
+    const language = (name: string) => [{ name, color: null, size: 100 }];
+    const { topLanguages } = buildRetrospective(
+      rawProfile({
+        repositoryContributions: [
+          inRepository("octocat/a", 30, language("Go")),
+          inRepository("octocat/b", 25, language("Rust")),
+          inRepository("octocat/c", 20, language("Go")),
+          inRepository("octocat/d", 10, language("Python")),
+          inRepository("octocat/e", 8, language("Shell")),
+          inRepository("octocat/f", 5, language("Lua")),
+          inRepository("octocat/g", 2, language("Nix")),
+        ],
+      }),
+      YEAR,
+    );
+
+    expect(topLanguages.map(({ name, fraction }) => [name, fraction])).toEqual([
+      ["Go", 0.5],
+      ["Rust", 0.25],
+      ["Python", 0.1],
+      ["Shell", 0.08],
+      ["Lua", 0.05],
+    ]);
+  });
+
+  it("repositórios sem linguagem detectada não entram na conta das linguagens", () => {
+    const { topLanguages } = buildRetrospective(
+      rawProfile({
+        repositoryContributions: [
+          inRepository("octocat/anotacoes", 500),
+          inRepository("octocat/vazio", 40, [{ name: "HTML", color: "#e34c26", size: 0 }]),
+          inRepository("octocat/site", 10, [{ name: "Go", color: "#00ADD8", size: 10 }]),
+        ],
+      }),
+      YEAR,
+    );
+
+    expect(topLanguages).toEqual([{ name: "Go", color: "#00ADD8", fraction: 1, share: 1 }]);
+  });
+
+  it("soma as estrelas dos repositórios próprios e traz os seguidores", () => {
+    const { reach } = buildRetrospective(
+      rawProfile({ ownedRepositories: [{ stars: 1200 }, { stars: 34 }, { stars: 0 }], followers: 87 }),
+      YEAR,
+    );
+
+    expect(reach).toEqual({ stars: 1234, followers: 87 });
+  });
+
+  it("perfil sem estrelas e sem seguidores não tem alcance a mostrar", () => {
+    const { reach } = buildRetrospective(rawProfile({ ownedRepositories: [{ stars: 0 }], followers: 0 }), YEAR);
+
+    expect(reach).toBeNull();
+  });
+
+  it("perfil sem repositórios públicos fica sem rankings e com zero estrelas", () => {
+    const retrospective = buildRetrospective(
+      rawProfile({ repositoryContributions: [], ownedRepositories: [], followers: 3 }),
+      YEAR,
+    );
+
+    expect(retrospective.topRepositories).toEqual([]);
+    expect(retrospective.topLanguages).toEqual([]);
+    expect(retrospective.reach).toEqual({ stars: 0, followers: 3 });
   });
 });

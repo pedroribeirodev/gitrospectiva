@@ -13,6 +13,25 @@ export type RawProfileData = {
   contributionCounts: Record<ContributionType, number>;
   /** Calendário diário do ano. O construtor ordena e descarta dias de outros anos. */
   calendar: RawCalendarDay[];
+  /**
+   * Contribuições do ano por repositório público. O mesmo repositório pode
+   * aparecer mais de uma vez (commits, pull requests, issues e reviews vêm em
+   * listas separadas); o construtor soma.
+   */
+  repositoryContributions: RawRepositoryContribution[];
+  /** Repositórios públicos próprios, sem forks. Em perfis muito grandes, só os mais estrelados. */
+  ownedRepositories: { stars: number }[];
+  followers: number;
+};
+
+/** Linguagem de um repositório. `size` é o volume de código em bytes; `color` é a cor que o GitHub dá à linguagem. */
+export type RawRepositoryLanguage = { name: string; color: string | null; size: number };
+
+/** Contribuições de um tipo em um repositório. `nameWithOwner` no formato dono/nome. */
+export type RawRepositoryContribution = {
+  nameWithOwner: string;
+  contributions: number;
+  languages: RawRepositoryLanguage[];
 };
 
 /** Quanto um item representa do maior item da mesma lista, de 0 a 1. Serve para desenhar barras. */
@@ -52,6 +71,27 @@ export type YearActivity = {
   favoriteWeekday: { weekday: number; contributions: number };
 };
 
+export type TopRepository = {
+  /** dono/nome, único entre os repositórios. */
+  nameWithOwner: string;
+  owner: string;
+  name: string;
+  contributions: number;
+  share: Share;
+};
+
+export type TopLanguage = {
+  name: string;
+  /** Cor da linguagem no GitHub (hex), quando há. */
+  color: string | null;
+  /** Fatia da linguagem no ano, de 0 a 1, entre todas as linguagens recebidas (inclusive as que ficaram fora da lista). */
+  fraction: number;
+  share: Share;
+};
+
+/** Alcance do perfil: estrelas somadas dos repositórios próprios e número de seguidores. */
+export type Reach = { stars: number; followers: number };
+
 /** A retrospectiva pronta para apresentação. Os stories e o card só leem isto. */
 export type Retrospective = {
   year: number;
@@ -67,4 +107,14 @@ export type Retrospective = {
   otherContributions: number;
   /** `null` quando o calendário do ano não tem nenhuma contribuição. */
   activity: YearActivity | null;
+  /** Até três repositórios, do que mais recebeu contribuições para o que menos recebeu. Vazio quando não há nenhum. */
+  topRepositories: TopRepository[];
+  /**
+   * Até cinco linguagens, da mais para a menos usada. Cada repositório pesa
+   * pelas contribuições do ano e distribui esse peso entre as suas linguagens
+   * conforme o volume de código. Vazio quando nenhuma foi detectada.
+   */
+  topLanguages: TopLanguage[];
+  /** `null` quando o perfil não tem estrelas nem seguidores. */
+  reach: Reach | null;
 };

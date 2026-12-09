@@ -5,7 +5,11 @@ import type {
   HeatmapMonth,
   RawCalendarDay,
   RawProfileData,
+  RawRepositoryContribution,
+  Reach,
   Retrospective,
+  TopLanguage,
+  TopRepository,
   WeekdayTotal,
   YearActivity,
 } from "./types";
@@ -31,7 +35,83 @@ export function buildRetrospective(raw: RawProfileData, year: number): Retrospec
       raw.totalContributions - CONTRIBUTION_TYPES.reduce((sum, type) => sum + raw.contributionCounts[type], 0),
     ),
     activity: buildActivity(raw.calendar, year),
+    topRepositories: buildTopRepositories(raw.repositoryContributions),
+    topLanguages: buildTopLanguages(raw.repositoryContributions),
+    reach: buildReach(raw),
   };
+}
+
+/** Estrelas e seguidores do perfil; `null` quando não há nem umas nem outros. */
+function buildReach(raw: RawProfileData): Reach | null {
+  const stars = raw.ownedRepositories.reduce((sum, repository) => sum + repository.stars, 0);
+  return stars > 0 || raw.followers > 0 ? { stars, followers: raw.followers } : null;
+}
+
+const TOP_REPOSITORIES_LIMIT = 3;
+const TOP_LANGUAGES_LIMIT = 5;
+
+/** Ordena do maior para o menor valor; no empate, por ordem alfabética do nome. */
+function rank<T>(items: T[], valueOf: (item: T) => number, nameOf: (item: T) => string): T[] {
+  return [...items].sort((a, b) => valueOf(b) - valueOf(a) || (nameOf(a) < nameOf(b) ? -1 : 1));
+}
+
+/** Os repositórios com mais contribuições no ano, somando todos os tipos de contribuição. */
+function buildTopRepositories(contributions: RawRepositoryContribution[]): TopRepository[] {
+  const totals = new Map<string, number>();
+  for (const { nameWithOwner, contributions: count } of contributions) {
+    totals.set(nameWithOwner, (totals.get(nameWithOwner) ?? 0) + count);
+  }
+  const top = rank(
+    [...totals].filter(([, total]) => total > 0),
+    ([, total]) => total,
+    ([nameWithOwner]) => nameWithOwner,
+  ).slice(0, TOP_REPOSITORIES_LIMIT);
+  const largest = top[0]?.[1] ?? 0;
+
+  return top.map(([nameWithOwner, total]) => {
+    const separator = nameWithOwner.indexOf("/");
+    return {
+      nameWithOwner,
+      owner: nameWithOwner.slice(0, separator),
+      name: nameWithOwner.slice(separator + 1),
+      contributions: total,
+      share: shareOf(total, largest),
+    };
+  });
+}
+
+/**
+ * As linguagens mais usadas no ano. Cada repositório pesa pelas contribuições
+ * que recebeu e reparte esse peso entre as suas linguagens conforme o volume de
+ * código. Assim, poucas contribuições em um repositório enorme não dominam o ano.
+ */
+function buildTopLanguages(contributions: RawRepositoryContribution[]): TopLanguage[] {
+  const weights = new Map<string, { color: string | null; weight: number }>();
+  for (const { contributions: count, languages } of contributions) {
+    const repositorySize = languages.reduce((sum, language) => sum + language.size, 0);
+    if (count <= 0 || repositorySize <= 0) continue;
+    for (const { name, color, size } of languages) {
+      const entry = weights.get(name) ?? { color, weight: 0 };
+      entry.color ??= color;
+      entry.weight += (count * size) / repositorySize;
+      weights.set(name, entry);
+    }
+  }
+
+  const ranked = rank(
+    [...weights].filter(([, { weight }]) => weight > 0),
+    ([, { weight }]) => weight,
+    ([name]) => name,
+  );
+  const total = ranked.reduce((sum, [, { weight }]) => sum + weight, 0);
+  const largest = ranked[0]?.[1].weight ?? 0;
+
+  return ranked.slice(0, TOP_LANGUAGES_LIMIT).map(([name, { color, weight }]) => ({
+    name,
+    color,
+    fraction: weight / total,
+    share: shareOf(weight, largest),
+  }));
 }
 
 /** Proporção de `value` em relação ao maior valor da lista; 0 quando a lista é toda zerada. */

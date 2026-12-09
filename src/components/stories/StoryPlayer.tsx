@@ -7,16 +7,23 @@ import { ContributionBackdrop } from "@/components/ContributionBackdrop";
 import { texts } from "@/content/texts";
 import type { Retrospective } from "@/lib/retrospective/types";
 import { HeatmapSlide } from "./HeatmapSlide";
+import { LanguagesSlide } from "./LanguagesSlide";
 import { slideVariants } from "./motion";
 import { OpeningSlide } from "./OpeningSlide";
+import { ReachSlide } from "./ReachSlide";
+import { RepositoriesSlide } from "./RepositoriesSlide";
 import { RhythmSlide } from "./RhythmSlide";
 import { TotalSlide } from "./TotalSlide";
 
 type Slide = { id: string; content: ReactNode };
 
-/** A sequência de slides de uma retrospectiva. Ano sem atividade fica só com a abertura. */
+/**
+ * A sequência de slides de uma retrospectiva. Ano sem atividade fica só com a
+ * abertura, e um slide sem o que mostrar (nenhum repositório, nenhuma
+ * linguagem, nenhuma estrela nem seguidor) é pulado.
+ */
 function slidesFor(retrospective: Retrospective): Slide[] {
-  const { activity, year } = retrospective;
+  const { activity, year, topRepositories, topLanguages, reach } = retrospective;
   const slides: Slide[] = [{ id: "opening", content: <OpeningSlide retrospective={retrospective} /> }];
   if (activity) {
     slides.push(
@@ -24,6 +31,15 @@ function slidesFor(retrospective: Retrospective): Slide[] {
       { id: "heatmap", content: <HeatmapSlide activity={activity} year={year} /> },
       { id: "rhythm", content: <RhythmSlide activity={activity} /> },
     );
+    if (topRepositories.length > 0) {
+      slides.push({ id: "repositories", content: <RepositoriesSlide repositories={topRepositories} /> });
+    }
+    if (topLanguages.length > 0) {
+      slides.push({ id: "languages", content: <LanguagesSlide languages={topLanguages} /> });
+    }
+    if (reach) {
+      slides.push({ id: "reach", content: <ReachSlide reach={reach} /> });
+    }
   }
   return slides;
 }

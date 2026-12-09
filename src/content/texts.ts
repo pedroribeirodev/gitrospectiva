@@ -31,6 +31,12 @@ const dayAndMonth = (date: string): string => `${Number(date.slice(8, 10))} de $
 const contributionCount = (total: number): string =>
   `${formatNumber(total)} ${total === 1 ? "contribuição" : "contribuições"}`;
 
+/** "42%" a partir de uma fração de 0 a 1; fatias que arredondariam para zero viram "<1%". */
+const percent = (fraction: number): string => {
+  const rounded = Math.round(fraction * 100);
+  return rounded < 1 ? "<1%" : `${rounded}%`;
+};
+
 const CONTRIBUTION_TYPE_NAMES: Record<ContributionType, string> = {
   commits: "Commits",
   pullRequests: "Pull requests",
@@ -118,6 +124,31 @@ export const texts = {
     weekdayQuip: (weekday: number) => WEEKDAYS[weekday]?.quip ?? "",
     weekdayDescription: (weekday: number, contributions: number) =>
       `${WEEKDAYS[weekday]?.name ?? ""}: ${contributionCount(contributions)}`,
+  },
+  repositories: {
+    title: "Onde você gastou o ano",
+    contributions: contributionCount,
+    quip: (name: string) => `Você praticamente morou no ${name}. Já dá para pedir comprovante de residência.`,
+  },
+  languages: {
+    label: "A linguagem do seu ano",
+    listTitle: "O pódio completo",
+    percent,
+    description: (name: string, fraction: number) => `${name}: ${percent(fraction)}`,
+    quip: (count: number) =>
+      count === 1
+        ? "Uma linguagem só, o ano inteiro. Relacionamento sério é isso."
+        : "As outras até tentaram, mas essa aqui ficou com a guarda do teclado.",
+  },
+  reach: {
+    title: "Seu alcance",
+    starsUnit: (stars: number) => (stars === 1 ? "estrela" : "estrelas"),
+    starsCaption: "nos seus repositórios",
+    followersUnit: (followers: number) => (followers === 1 ? "seguidor" : "seguidores"),
+    quip: (stars: number) =>
+      stars > 0
+        ? "Cada estrela é alguém que jurou que ia olhar seu código “depois, com calma”."
+        : "Tem gente acompanhando cada push seu. Sem pressão.",
   },
   errors: {
     notFound: {
