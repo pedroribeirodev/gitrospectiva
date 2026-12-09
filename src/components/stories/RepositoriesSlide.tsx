@@ -29,7 +29,7 @@ export function RepositoriesSlide({ repositories }: { repositories: TopRepositor
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-xs text-fog">{owner}/</p>
-                <p className={`break-words font-bold leading-tight ${isFavorite ? "text-3xl short:text-2xl" : "text-2xl short:text-xl"}`}>
+                <p className={`line-clamp-2 break-words font-bold leading-tight ${isFavorite ? "text-3xl short:text-2xl" : "text-2xl short:text-xl"}`}>
                   {name}
                 </p>
                 <div className="mt-2">

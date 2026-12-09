@@ -1,8 +1,13 @@
 import { motion } from "motion/react";
 import { texts } from "@/content/texts";
+import { formatNumber } from "@/lib/format";
 import type { Reach } from "@/lib/retrospective/types";
 import { CountUp } from "./CountUp";
 import { popVariants, riseVariants } from "./motion";
+
+/** Tamanho do número em destaque: a partir de um milhão ele encolhe para caber na largura do celular. */
+const headlineSize = (value: number): string =>
+  formatNumber(value).length > 7 ? "text-[min(16vw,4.5rem)]" : "text-[min(22vw,6rem)]";
 
 /** Slide do alcance do perfil: estrelas e seguidores. Só apresenta; um número zerado não aparece. */
 export function ReachSlide({ reach }: { reach: Reach }) {
@@ -16,7 +21,7 @@ export function ReachSlide({ reach }: { reach: Reach }) {
 
       {stars > 0 && (
         <motion.p variants={popVariants} className="origin-left">
-          <span className="block text-[min(22vw,6rem)] font-bold leading-none tracking-tighter text-contrib">
+          <span className={`block font-bold leading-none tracking-tighter text-contrib ${headlineSize(stars)}`}>
             <CountUp value={stars} />
           </span>
           <span className="mt-1 block text-3xl font-bold tracking-tight">
@@ -35,7 +40,7 @@ export function ReachSlide({ reach }: { reach: Reach }) {
         <motion.p variants={popVariants} className="origin-left">
           <span
             className={`block font-bold leading-none tracking-tighter ${
-              stars > 0 ? "text-[min(15vw,4rem)]" : "text-[min(22vw,6rem)] text-contrib"
+              stars > 0 ? "text-[min(15vw,4rem)]" : `${headlineSize(followers)} text-contrib`
             }`}
           >
             <CountUp value={followers} />

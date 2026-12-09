@@ -93,6 +93,9 @@ const FIXTURES: Record<string, (login: string, year: number) => RawProfileData> 
       followers: 12,
     }),
 
+  /** Sem estrelas e com seguidores na casa dos milhões: o número grande é o de seguidores. */
+  "muitos-seguidores": (login, year) => profile(login, "Muitos Seguidores", year, { followers: 12_345_678 }),
+
   /** Ano com contribuições, mas sem repositório público, estrela ou seguidor: os três slides são pulados. */
   "sem-repos": (login, year) => profile(login, "Sem Repos Públicos", year, {}),
 

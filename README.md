@@ -25,6 +25,7 @@ Para ver casos-limite sem depender de perfis reais, `pnpm dev` também serve per
 - `/2026/_fixture-cheio`: tudo preenchido, com nomes longos e números grandes
 - `/2026/_fixture-poucos-repos`: menos de três repositórios e uma linguagem
 - `/2026/_fixture-sem-linguagens`: repositórios sem linguagem e alcance só com seguidores
+- `/2026/_fixture-muitos-seguidores`: só seguidores, na casa dos milhões
 - `/2026/_fixture-sem-repos`: sem repositório público, estrela ou seguidor
 - `/2026/_fixture-ano-vazio`: nenhuma contribuição no ano
 
