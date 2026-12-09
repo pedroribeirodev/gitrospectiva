@@ -1,5 +1,5 @@
 import "server-only";
-import type { RawProfileData, RawRepositoryContribution } from "@/lib/retrospective/types";
+import type { ContributionType, RawProfileData, RawRepositoryContribution } from "@/lib/retrospective/types";
 
 export type GitHubProfileResult =
   | { kind: "ok"; raw: RawProfileData }
@@ -21,6 +21,35 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const REPOSITORIES_PER_CONTRIBUTION_TYPE_LIMIT = 50;
 /** As estrelas são somadas sobre os repositórios próprios mais estrelados. */
 const STARRED_REPOSITORIES_LIMIT = 100;
+
+/** Linguagens lidas por repositório, das de maior volume de código para as de menor. */
+const LANGUAGES_PER_REPOSITORY_LIMIT = 10;
+
+/** Campo da API que lista, para cada tipo de contribuição, as contribuições do ano por repositório. */
+const CONTRIBUTIONS_BY_REPOSITORY_FIELDS = {
+  commits: "commitContributionsByRepository",
+  pullRequests: "pullRequestContributionsByRepository",
+  issues: "issueContributionsByRepository",
+  reviews: "pullRequestReviewContributionsByRepository",
+} as const satisfies Record<ContributionType, string>;
+
+const CONTRIBUTION_TYPES = Object.keys(CONTRIBUTIONS_BY_REPOSITORY_FIELDS) as ContributionType[];
+
+type ContributionsByRepositoryField = (typeof CONTRIBUTIONS_BY_REPOSITORY_FIELDS)[ContributionType];
+
+const CONTRIBUTIONS_BY_REPOSITORY_SELECTION = Object.values(CONTRIBUTIONS_BY_REPOSITORY_FIELDS)
+  .map(
+    (field) => `
+          ${field}(maxRepositories: ${REPOSITORIES_PER_CONTRIBUTION_TYPE_LIMIT}) {
+            repository {
+              ...ContributedRepository
+            }
+            contributions {
+              totalCount
+            }
+          }`,
+  )
+  .join("");
 
 const PROFILE_QUERY = /* GraphQL */ `
   query Profile($login: String!, $from: DateTime!, $to: DateTime!) {
@@ -58,38 +87,7 @@ const PROFILE_QUERY = /* GraphQL */ `
               }
             }
           }
-          commitContributionsByRepository(maxRepositories: ${REPOSITORIES_PER_CONTRIBUTION_TYPE_LIMIT}) {
-            repository {
-              ...ContributedRepository
-            }
-            contributions {
-              totalCount
-            }
-          }
-          pullRequestContributionsByRepository(maxRepositories: ${REPOSITORIES_PER_CONTRIBUTION_TYPE_LIMIT}) {
-            repository {
-              ...ContributedRepository
-            }
-            contributions {
-              totalCount
-            }
-          }
-          issueContributionsByRepository(maxRepositories: ${REPOSITORIES_PER_CONTRIBUTION_TYPE_LIMIT}) {
-            repository {
-              ...ContributedRepository
-            }
-            contributions {
-              totalCount
-            }
-          }
-          pullRequestReviewContributionsByRepository(maxRepositories: ${REPOSITORIES_PER_CONTRIBUTION_TYPE_LIMIT}) {
-            repository {
-              ...ContributedRepository
-            }
-            contributions {
-              totalCount
-            }
-          }
+${CONTRIBUTIONS_BY_REPOSITORY_SELECTION}
         }
       }
     }
@@ -98,7 +96,7 @@ const PROFILE_QUERY = /* GraphQL */ `
   fragment ContributedRepository on Repository {
     nameWithOwner
     isPrivate
-    languages(first: 10, orderBy: { field: SIZE, direction: DESC }) {
+    languages(first: ${LANGUAGES_PER_REPOSITORY_LIMIT}, orderBy: { field: SIZE, direction: DESC }) {
       edges {
         size
         node {
@@ -131,11 +129,7 @@ type ProfileQueryResponse = {
           avatarUrl: string;
           followers: { totalCount: number } | null;
           repositories: { nodes: ({ stargazerCount: number } | null)[] | null } | null;
-          contributionsCollection: {
-            commitContributionsByRepository: ContributionsByRepository;
-            pullRequestContributionsByRepository: ContributionsByRepository;
-            issueContributionsByRepository: ContributionsByRepository;
-            pullRequestReviewContributionsByRepository: ContributionsByRepository;
+          contributionsCollection: Record<ContributionsByRepositoryField, ContributionsByRepository> & {
             totalCommitContributions: number;
             totalPullRequestContributions: number;
             totalIssueContributions: number;
@@ -156,11 +150,15 @@ type ProfileQueryResponse = {
  * Contribuições por repositório de um dos tipos. Repositórios privados ficam de
  * fora mesmo que o token os enxergue: a retrospectiva é uma página pública.
  */
-function toRepositoryContributions(list: ContributionsByRepository): RawRepositoryContribution[] {
+function toRepositoryContributions(
+  type: ContributionType,
+  list: ContributionsByRepository,
+): RawRepositoryContribution[] {
   return (list ?? [])
     .filter(({ repository }) => !repository.isPrivate)
     .map(({ repository, contributions }) => ({
       nameWithOwner: repository.nameWithOwner,
+      type,
       contributions: contributions.totalCount,
       languages: (repository.languages?.edges ?? []).flatMap((edge) =>
         edge ? [{ name: edge.node.name, color: edge.node.color, size: edge.size }] : [],
@@ -245,12 +243,9 @@ export async function fetchRawProfileData(username: string, year: number): Promi
       calendar: weeks.flatMap((week) =>
         (week.contributionDays ?? []).map((day) => ({ date: day.date, count: day.contributionCount })),
       ),
-      repositoryContributions: [
-        collection.commitContributionsByRepository,
-        collection.pullRequestContributionsByRepository,
-        collection.issueContributionsByRepository,
-        collection.pullRequestReviewContributionsByRepository,
-      ].flatMap(toRepositoryContributions),
+      repositoryContributions: CONTRIBUTION_TYPES.flatMap((type) =>
+        toRepositoryContributions(type, collection[CONTRIBUTIONS_BY_REPOSITORY_FIELDS[type]]),
+      ),
       ownedRepositories: (owner.repositories?.nodes ?? []).flatMap((repository) =>
         repository ? [{ stars: repository.stargazerCount }] : [],
       ),

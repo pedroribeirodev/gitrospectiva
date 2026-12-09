@@ -52,7 +52,7 @@ const TOP_LANGUAGES_LIMIT = 5;
 
 /** Ordena do maior para o menor valor; no empate, por ordem alfabética do nome. */
 function rank<T>(items: T[], valueOf: (item: T) => number, nameOf: (item: T) => string): T[] {
-  return [...items].sort((a, b) => valueOf(b) - valueOf(a) || (nameOf(a) < nameOf(b) ? -1 : 1));
+  return [...items].sort((a, b) => valueOf(b) - valueOf(a) || nameOf(a).localeCompare(nameOf(b)));
 }
 
 /** Os repositórios com mais contribuições no ano, somando todos os tipos de contribuição. */
@@ -80,16 +80,20 @@ function buildTopRepositories(contributions: RawRepositoryContribution[]): TopRe
   });
 }
 
+/** Tipos de contribuição que significam escrever código no repositório. Revisar e abrir issues não contam. */
+const CODE_CONTRIBUTION_TYPES: ReadonlySet<ContributionType> = new Set(["commits", "pullRequests"]);
+
 /**
- * As linguagens mais usadas no ano. Cada repositório pesa pelas contribuições
- * que recebeu e reparte esse peso entre as suas linguagens conforme o volume de
- * código. Assim, poucas contribuições em um repositório enorme não dominam o ano.
+ * As linguagens mais usadas no ano. Cada repositório pesa pelos commits e pull
+ * requests que recebeu e reparte esse peso entre as suas linguagens conforme o
+ * volume de código. Assim, poucas contribuições em um repositório enorme não
+ * dominam o ano.
  */
 function buildTopLanguages(contributions: RawRepositoryContribution[]): TopLanguage[] {
   const weights = new Map<string, { color: string | null; weight: number }>();
-  for (const { contributions: count, languages } of contributions) {
+  for (const { type, contributions: count, languages } of contributions) {
     const repositorySize = languages.reduce((sum, language) => sum + language.size, 0);
-    if (count <= 0 || repositorySize <= 0) continue;
+    if (!CODE_CONTRIBUTION_TYPES.has(type) || count <= 0 || repositorySize <= 0) continue;
     for (const { name, color, size } of languages) {
       const entry = weights.get(name) ?? { color, weight: 0 };
       entry.color ??= color;

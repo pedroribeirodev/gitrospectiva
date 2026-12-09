@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import { texts } from "@/content/texts";
 import type { TopLanguage } from "@/lib/retrospective/types";
 import { popVariants, riseVariants } from "./motion";
+import { ProportionBar } from "./ProportionBar";
 
 /** Cor de uma linguagem que o GitHub não coloriu. */
 const FALLBACK_COLOR = "var(--color-fog)";
@@ -9,7 +10,6 @@ const FALLBACK_COLOR = "var(--color-fog)";
 /** Slide das linguagens mais usadas no ano. Só apresenta; espera ao menos uma linguagem. */
 export function LanguagesSlide({ languages }: { languages: TopLanguage[] }) {
   const favorite = languages[0];
-  if (!favorite) return null;
 
   return (
     <div className="flex flex-1 flex-col justify-center gap-9 short:gap-5">
@@ -21,7 +21,7 @@ export function LanguagesSlide({ languages }: { languages: TopLanguage[] }) {
           variants={popVariants}
           className="mt-2 origin-left break-words text-[min(15vw,4rem)] font-bold leading-[0.95] tracking-tighter text-contrib"
         >
-          {favorite.name}
+          {favorite?.name}
         </motion.p>
         <motion.p variants={riseVariants} className="mt-4 text-lg leading-snug text-fog tiny:hidden">
           {texts.languages.quip(languages.length)}
@@ -43,13 +43,12 @@ export function LanguagesSlide({ languages }: { languages: TopLanguage[] }) {
                 </span>
                 <span className="font-mono text-lg font-bold">{texts.languages.percent(fraction)}</span>
               </div>
-              <div aria-hidden className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-line">
-                <motion.div
-                  className="h-full origin-left rounded-full ring-1 ring-inset ring-white/15"
-                  style={{ width: `${Math.max(share * 100, 2)}%`, backgroundColor: color ?? FALLBACK_COLOR }}
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ delay: 0.5 + index * 0.1, duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
+              <div className="mt-1.5">
+                <ProportionBar
+                  share={share}
+                  delay={0.5 + index * 0.1}
+                  fillClassName="ring-1 ring-inset ring-white/15"
+                  color={color ?? FALLBACK_COLOR}
                 />
               </div>
             </li>

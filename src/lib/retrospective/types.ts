@@ -30,6 +30,7 @@ export type RawRepositoryLanguage = { name: string; color: string | null; size: 
 /** Contribuições de um tipo em um repositório. `nameWithOwner` no formato dono/nome. */
 export type RawRepositoryContribution = {
   nameWithOwner: string;
+  type: ContributionType;
   contributions: number;
   languages: RawRepositoryLanguage[];
 };
@@ -111,8 +112,8 @@ export type Retrospective = {
   topRepositories: TopRepository[];
   /**
    * Até cinco linguagens, da mais para a menos usada. Cada repositório pesa
-   * pelas contribuições do ano e distribui esse peso entre as suas linguagens
-   * conforme o volume de código. Vazio quando nenhuma foi detectada.
+   * pelos commits e pull requests do ano e distribui esse peso entre as suas
+   * linguagens conforme o volume de código. Vazio quando nenhuma foi detectada.
    */
   topLanguages: TopLanguage[];
   /** `null` quando o perfil não tem estrelas nem seguidores. */

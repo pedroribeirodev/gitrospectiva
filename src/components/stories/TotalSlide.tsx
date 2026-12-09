@@ -4,6 +4,7 @@ import { formatNumber } from "@/lib/format";
 import type { Retrospective } from "@/lib/retrospective/types";
 import { CountUp } from "./CountUp";
 import { popVariants, riseVariants } from "./motion";
+import { ProportionBar } from "./ProportionBar";
 
 /** Slide do total de contribuições com a quebra por tipo. Só apresenta. */
 export function TotalSlide({ retrospective }: { retrospective: Retrospective }) {
@@ -35,14 +36,8 @@ export function TotalSlide({ retrospective }: { retrospective: Retrospective }) 
                 <span className="text-lg font-medium">{texts.total.typeName(type)}</span>
                 <span className="font-mono text-lg font-bold">{formatNumber(count)}</span>
               </div>
-              <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-line">
-                <motion.div
-                  className="h-full origin-left rounded-full bg-contrib"
-                  style={{ width: `${share * 100}%` }}
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ delay: 0.5 + index * 0.1, duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
-                />
+              <div className="mt-1.5">
+                <ProportionBar share={share} delay={0.5 + index * 0.1} />
               </div>
             </li>
           ))}

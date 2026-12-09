@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildRetrospective } from "./build";
-import type { RawCalendarDay, RawProfileData, RawRepositoryContribution } from "./types";
+import type { ContributionType, RawCalendarDay, RawProfileData, RawRepositoryContribution } from "./types";
 
 const YEAR = 2026;
 
@@ -30,12 +30,13 @@ const rawProfile = (overrides: Partial<RawProfileData> = {}): RawProfileData => 
   ...overrides,
 });
 
-/** Contribuições em um repositório, sem linguagens a menos que informadas. */
+/** Contribuições em um repositório: commits, a menos que outro tipo seja informado, e sem linguagens por padrão. */
 const inRepository = (
   nameWithOwner: string,
   contributions: number,
   languages: RawRepositoryContribution["languages"] = [],
-): RawRepositoryContribution => ({ nameWithOwner, contributions, languages });
+  type: ContributionType = "commits",
+): RawRepositoryContribution => ({ nameWithOwner, type, contributions, languages });
 
 /** Retrospectiva de um perfil cujo calendário tem só os dias informados. */
 const activityOf = (counts: Record<string, number>) => {
@@ -237,10 +238,11 @@ describe("buildRetrospective", () => {
     const { topRepositories } = buildRetrospective(
       rawProfile({
         repositoryContributions: [
-          inRepository("octocat/hello-world", 10), // commits
-          inRepository("github/docs", 15), // commits
-          inRepository("octocat/hello-world", 4), // pull requests
-          inRepository("octocat/hello-world", 6), // reviews
+          inRepository("octocat/hello-world", 10),
+          inRepository("github/docs", 15),
+          inRepository("octocat/hello-world", 4, [], "pullRequests"),
+          inRepository("octocat/hello-world", 5, [], "reviews"),
+          inRepository("octocat/hello-world", 1, [], "issues"),
         ],
       }),
       YEAR,
@@ -325,6 +327,31 @@ describe("buildRetrospective", () => {
       ["Shell", 0.08],
       ["Lua", 0.05],
     ]);
+  });
+
+  it("só commits e pull requests contam como uso de linguagem; issues e reviews, não", () => {
+    const rust = [{ name: "Rust", color: "#dea584", size: 100 }];
+    const go = [{ name: "Go", color: "#00ADD8", size: 100 }];
+    const { topLanguages, topRepositories } = buildRetrospective(
+      rawProfile({
+        repositoryContributions: [
+          inRepository("octocat/cli", 6, go),
+          inRepository("octocat/cli", 2, go, "pullRequests"),
+          // Revisar e abrir issues no projeto dos outros não é escrever na linguagem dele.
+          inRepository("rust-lang/rust", 300, rust, "reviews"),
+          inRepository("rust-lang/rust", 50, rust, "issues"),
+          inRepository("rust-lang/rust", 2, rust, "pullRequests"),
+        ],
+      }),
+      YEAR,
+    );
+
+    expect(topLanguages.map(({ name, fraction }) => [name, fraction])).toEqual([
+      ["Go", 0.8],
+      ["Rust", 0.2],
+    ]);
+    // O ranking de repositórios continua contando tudo.
+    expect(topRepositories[0]).toMatchObject({ nameWithOwner: "rust-lang/rust", contributions: 352 });
   });
 
   it("repositórios sem linguagem detectada não entram na conta das linguagens", () => {
