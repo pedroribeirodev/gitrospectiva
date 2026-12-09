@@ -1,0 +1,4 @@
+#!/bin/sh
+# Bloqueia o commit quando o typecheck ou os testes falham.
+# Ativado por `pnpm install` (script "prepare" aponta core.hooksPath para .githooks).
+exec pnpm check
