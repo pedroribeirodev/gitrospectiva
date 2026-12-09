@@ -1,0 +1,107 @@
+import type { RawCalendarDay, RawProfileData, RawRepositoryContribution, RawRepositoryLanguage } from "./types";
+
+/**
+ * Perfis inventados para ver no navegador, em desenvolvimento, os casos-limite
+ * que são difíceis de achar em perfis reais. Abra `/2026/_fixture-<nome>`.
+ * Um login real do GitHub nunca começa com "_", então não há colisão.
+ */
+export const FIXTURE_PREFIX = "_fixture-";
+
+const DAY_MS = 86_400_000;
+
+/** Calendário do ano inteiro; `countOf` recebe a posição do dia no ano, a partir de 0. */
+function calendar(year: number, countOf: (dayOfYear: number) => number): RawCalendarDay[] {
+  const days: RawCalendarDay[] = [];
+  for (let time = Date.UTC(year, 0, 1), index = 0; time < Date.UTC(year + 1, 0, 1); time += DAY_MS, index++) {
+    days.push({ date: new Date(time).toISOString().slice(0, 10), count: countOf(index) });
+  }
+  return days;
+}
+
+/** Ano movimentado e irregular, sem aleatoriedade: o mesmo desenho a cada carregamento. */
+const busyDay = (dayOfYear: number): number => ((dayOfYear * 7) % 11 < 4 ? 0 : (dayOfYear * 13) % 9);
+
+/** Ano de poucas contribuições espalhadas. */
+const quietDay = (dayOfYear: number): number => (dayOfYear % 17 === 0 ? 1 + (dayOfYear % 3) : 0);
+
+const language = (name: string, color: string | null, size: number): RawRepositoryLanguage => ({ name, color, size });
+
+const commitsIn = (
+  nameWithOwner: string,
+  contributions: number,
+  languages: RawRepositoryLanguage[] = [],
+): RawRepositoryContribution => ({ nameWithOwner, type: "commits", contributions, languages });
+
+function profile(login: string, name: string, year: number, overrides: Partial<RawProfileData>): RawProfileData {
+  const days = overrides.calendar ?? calendar(year, quietDay);
+  const total = days.reduce((sum, day) => sum + day.count, 0);
+  return {
+    login,
+    name,
+    avatarUrl: "https://avatars.githubusercontent.com/u/583231",
+    totalContributions: total,
+    contributionCounts: {
+      commits: Math.round(total * 0.7),
+      pullRequests: Math.round(total * 0.15),
+      issues: Math.round(total * 0.05),
+      reviews: Math.round(total * 0.1),
+    },
+    calendar: days,
+    repositoryContributions: [],
+    ownedRepositories: [],
+    followers: 0,
+    ...overrides,
+  };
+}
+
+/** Cada fixture, pelo nome que vai na URL depois do prefixo. */
+const FIXTURES: Record<string, (login: string, year: number) => RawProfileData> = {
+  /** Tudo preenchido, com nomes longos e números grandes para forçar o layout. */
+  cheio: (login, year) =>
+    profile(login, "Maria Eduarda Albuquerque de Vasconcelos", year, {
+      calendar: calendar(year, busyDay),
+      repositoryContributions: [
+        commitsIn("organizacao-de-nome-bem-comprido/plataforma-de-pagamentos-recorrentes", 1840, [
+          language("TypeScript", "#3178c6", 900_000),
+          language("PLpgSQL", "#336790", 120_000),
+        ]),
+        commitsIn(`${login}/caderno-de-experimentos`, 912, [language("Jupyter Notebook", "#DA5B0B", 4_000_000)]),
+        commitsIn(`${login}/dotfiles`, 305, [language("Shell", "#89e051", 40_000), language("Lua", "#000080", 25_000)]),
+        commitsIn(`${login}/blog`, 120, [language("Astro", "#ff5a03", 60_000), language("Linguagem Sem Cor", null, 9_000)]),
+        commitsIn("rust-lang/rust", 4, [language("Rust", "#dea584", 90_000_000)]),
+      ],
+      ownedRepositories: [{ stars: 1_204_388 }, { stars: 512 }],
+      followers: 2_345_678,
+    }),
+
+  /** Menos de três repositórios e uma linguagem só. */
+  "poucos-repos": (login, year) =>
+    profile(login, "Poucos Repos", year, {
+      repositoryContributions: [
+        commitsIn(`${login}/tcc`, 31, [language("Python", "#3572A5", 50_000)]),
+        commitsIn(`${login}/anotacoes`, 6),
+      ],
+      ownedRepositories: [{ stars: 1 }],
+      followers: 1,
+    }),
+
+  /** Repositórios sem nenhuma linguagem detectada, e alcance só com seguidores. */
+  "sem-linguagens": (login, year) =>
+    profile(login, "Sem Linguagens", year, {
+      repositoryContributions: [commitsIn(`${login}/receitas`, 22), commitsIn(`${login}/curriculo`, 9)],
+      ownedRepositories: [{ stars: 0 }, { stars: 0 }],
+      followers: 12,
+    }),
+
+  /** Ano com contribuições, mas sem repositório público, estrela ou seguidor: os três slides são pulados. */
+  "sem-repos": (login, year) => profile(login, "Sem Repos Públicos", year, {}),
+
+  /** Nenhuma contribuição no ano: só a abertura. */
+  "ano-vazio": (login, year) => profile(login, "Ano Vazio", year, { calendar: calendar(year, () => 0) }),
+};
+
+/** Dados brutos da fixture com esse username, ou `null` quando o nome não existe. */
+export function fixtureProfile(username: string, year: number): RawProfileData | null {
+  if (!username.startsWith(FIXTURE_PREFIX)) return null;
+  return FIXTURES[username.slice(FIXTURE_PREFIX.length)]?.(username, year) ?? null;
+}

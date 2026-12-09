@@ -18,4 +18,14 @@ pnpm dev
 - `pnpm typecheck`: checagem de tipos
 - `pnpm build`: build de produção
 
+Em desenvolvimento a retrospectiva não fica em cache, então cada carregamento consulta o GitHub e mostra o código atual.
+
+Para ver casos-limite sem depender de perfis reais, `pnpm dev` também serve perfis inventados (definidos em `src/lib/retrospective/fixtures.ts`), sem falar com o GitHub:
+
+- `/2026/_fixture-cheio`: tudo preenchido, com nomes longos e números grandes
+- `/2026/_fixture-poucos-repos`: menos de três repositórios e uma linguagem
+- `/2026/_fixture-sem-linguagens`: repositórios sem linguagem e alcance só com seguidores
+- `/2026/_fixture-sem-repos`: sem repositório público, estrela ou seguidor
+- `/2026/_fixture-ano-vazio`: nenhuma contribuição no ano
+
 O token do GitHub é lido só no servidor, de `GITHUB_TOKEN`, e nunca é versionado.
