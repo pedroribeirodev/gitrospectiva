@@ -22,6 +22,22 @@ export type RawProfileData = {
   /** Repositórios públicos próprios, sem forks. Em perfis muito grandes, só os mais estrelados. */
   ownedRepositories: { stars: number }[];
   followers: number;
+  /**
+   * Amostra de commits do autor no ano, um item por repositório público
+   * amostrado (os de mais commits). Vazio quando não há repositório público com
+   * commits; `null` quando a amostra não pôde ser lida (a API falhou só nela).
+   */
+  sampledRepositories: RawSampledRepository[] | null;
+};
+
+/** Commit da amostra. `authoredAt` é a data de autoria em ISO 8601, com o fuso que a API devolveu. */
+export type RawSampledCommit = { message: string; authoredAt: string };
+
+/** Repositório amostrado: os nomes dos arquivos e pastas da raiz e os commits do autor no ano. */
+export type RawSampledRepository = {
+  nameWithOwner: string;
+  rootEntries: string[];
+  commits: RawSampledCommit[];
 };
 
 /** Linguagem de um repositório. `size` é o volume de código em bytes; `color` é a cor que o GitHub dá à linguagem. */
@@ -93,6 +109,47 @@ export type TopLanguage = {
 /** Alcance do perfil: estrelas somadas dos repositórios próprios e número de seguidores. */
 export type Reach = { stars: number; followers: number };
 
+/** Ferramenta de IA que apareceu como coautora em commits da amostra. */
+export type AiTool = {
+  name: string;
+  /** Commits da amostra em que a ferramenta é coautora. */
+  commits: number;
+  share: Share;
+};
+
+/**
+ * Leitura do índice medido:
+ * - `handmade`: nenhum sinal de IA (nem coautoria, nem arquivo de instrução);
+ * - `undercover`: nenhuma coautoria, mas há arquivos de instrução para agentes;
+ * - `pair`: alguma coautoria, até o limiar de vibe coder;
+ * - `vibe`: coautoria acima do limiar.
+ */
+export type VibecodeLevel = "handmade" | "undercover" | "pair" | "vibe";
+
+/** O que a amostra de commits públicos diz sobre o uso de IA. */
+export type VibecodeIndex =
+  | {
+      /** Sem amostra que sustente um número: sem dados, nunca zero. */
+      kind: "no_data";
+      /** `insufficient_sample`: poucos commits públicos. `sample_unavailable`: a amostra não pôde ser lida. */
+      reason: "insufficient_sample" | "sample_unavailable";
+      sampledCommits: number;
+    }
+  | {
+      kind: "measured";
+      level: VibecodeLevel;
+      /** Proporção dos commits amostrados com coautoria de IA, de 0 a 1. */
+      fraction: number;
+      aiCommits: number;
+      sampledCommits: number;
+      /** Repositórios de onde veio ao menos um commit da amostra. */
+      sampledRepositories: number;
+      /** Da ferramenta com mais commits para a com menos. Um commit pode ter mais de uma. */
+      tools: AiTool[];
+      /** Arquivos de instrução para agentes vistos na raiz dos repositórios amostrados, sem repetição. */
+      agentInstructionFiles: string[];
+    };
+
 /** A retrospectiva pronta para apresentação. Os stories e o card só leem isto. */
 export type Retrospective = {
   year: number;
@@ -118,4 +175,5 @@ export type Retrospective = {
   topLanguages: TopLanguage[];
   /** `null` quando o perfil não tem estrelas nem seguidores. */
   reach: Reach | null;
+  vibecode: VibecodeIndex;
 };

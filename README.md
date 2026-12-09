@@ -22,11 +22,21 @@ Em desenvolvimento a retrospectiva não fica em cache, então cada carregamento 
 
 Para ver casos-limite sem depender de perfis reais, `pnpm dev` também serve perfis inventados (definidos em `src/lib/retrospective/fixtures.ts`), sem falar com o GitHub:
 
-- `/2026/_fixture-cheio`: tudo preenchido, com nomes longos e números grandes
-- `/2026/_fixture-poucos-repos`: menos de três repositórios e uma linguagem
+- `/2026/_fixture-cheio`: tudo preenchido, com nomes longos, números grandes e Índice Vibecode acima do limiar
+- `/2026/_fixture-dupla`: Índice Vibecode com alguma coautoria de IA, de uma ferramenta só
+- `/2026/_fixture-artesanal`: Índice Vibecode com 0% e nenhum sinal de IA
+- `/2026/_fixture-disfarcado`: 0% de coautoria, mas com arquivo de instrução para agentes
+- `/2026/_fixture-sem-amostra`: a amostra de commits não pôde ser lida
+- `/2026/_fixture-poucos-repos`: menos de três repositórios, uma linguagem e amostra de commits insuficiente
 - `/2026/_fixture-sem-linguagens`: repositórios sem linguagem e alcance só com seguidores
 - `/2026/_fixture-muitos-seguidores`: só seguidores, na casa dos milhões
-- `/2026/_fixture-sem-repos`: sem repositório público, estrela ou seguidor
+- `/2026/_fixture-sem-repos`: sem repositório público, estrela ou seguidor; Índice Vibecode sem dados
 - `/2026/_fixture-ano-vazio`: nenhuma contribuição no ano
+
+## Custo na API do GitHub
+
+Cada perfil sem cache custa duas requisições GraphQL: a do perfil e a da amostra de commits (até 100 commits do autor em cada um dos 5 repositórios públicos com mais commits no ano). Medido em 09/12/2026 com perfis pequenos e grandes, cada uma consome 1 ponto do limite de 5.000 pontos por hora do token: 2 pontos por perfil, ou cerca de 2.500 perfis novos por hora. Com o cache de 24 horas, isso comporta milhares de perfis por dia com um token.
+
+Em desenvolvimento, o custo de cada consulta aparece no log do servidor (`custo N, restam M pontos na hora`).
 
 O token do GitHub é lido só no servidor, de `GITHUB_TOKEN`, e nunca é versionado.

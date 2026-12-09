@@ -1,4 +1,10 @@
-import type { RawCalendarDay, RawProfileData, RawRepositoryContribution, RawRepositoryLanguage } from "./types";
+import type {
+  RawCalendarDay,
+  RawProfileData,
+  RawRepositoryContribution,
+  RawRepositoryLanguage,
+  RawSampledRepository,
+} from "./types";
 
 /**
  * Perfis inventados para ver no navegador, em desenvolvimento, os casos-limite
@@ -32,6 +38,28 @@ const commitsIn = (
   languages: RawRepositoryLanguage[] = [],
 ): RawRepositoryContribution => ({ nameWithOwner, type: "commits", contributions, languages });
 
+const TRAILERS = {
+  claude: "Co-Authored-By: Claude <noreply@anthropic.com>",
+  copilot: "Co-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>",
+  cursor: "Co-authored-by: Cursor <cursoragent@cursor.com>",
+};
+
+/** Repositório amostrado com `count` commits por trailer informado (`null` é commit sem coautoria). */
+const sampleOf = (
+  nameWithOwner: string,
+  commitsByTrailer: [trailer: string | null, count: number][],
+  rootEntries: string[] = ["README.md", "src"],
+): RawSampledRepository => ({
+  nameWithOwner,
+  rootEntries,
+  commits: commitsByTrailer.flatMap(([trailer, count]) =>
+    Array.from({ length: count }, () => ({
+      message: trailer ? `Ajusta o fluxo de login\n\n${trailer}` : "Ajusta o fluxo de login",
+      authoredAt: "2026-03-14T10:00:00-03:00",
+    })),
+  ),
+});
+
 function profile(login: string, name: string, year: number, overrides: Partial<RawProfileData>): RawProfileData {
   const days = overrides.calendar ?? calendar(year, quietDay);
   const total = days.reduce((sum, day) => sum + day.count, 0);
@@ -50,6 +78,7 @@ function profile(login: string, name: string, year: number, overrides: Partial<R
     repositoryContributions: [],
     ownedRepositories: [],
     followers: 0,
+    sampledRepositories: [],
     ...overrides,
   };
 }
@@ -72,9 +101,50 @@ const FIXTURES: Record<string, (login: string, year: number) => RawProfileData> 
       ],
       ownedRepositories: [{ stars: 1_204_388 }, { stars: 512 }],
       followers: 2_345_678,
+      sampledRepositories: [
+        sampleOf(
+          "organizacao-de-nome-bem-comprido/plataforma-de-pagamentos-recorrentes",
+          [
+            [TRAILERS.claude, 58],
+            [TRAILERS.cursor, 9],
+            [null, 33],
+          ],
+          ["AGENTS.md", "CLAUDE.md", ".cursor", ".cursorrules", ".windsurfrules", "GEMINI.md", ".clinerules"],
+        ),
+        sampleOf(`${login}/caderno-de-experimentos`, [
+          [TRAILERS.claude, 61],
+          [TRAILERS.copilot, 24],
+          [null, 15],
+        ]),
+        sampleOf(`${login}/dotfiles`, [[null, 100]]),
+      ],
     }),
 
-  /** Menos de três repositórios e uma linguagem só. */
+  /** Alguma coautoria de IA, abaixo do limiar de vibe coder, com uma ferramenta só. */
+  dupla: (login, year) =>
+    profile(login, "Dupla Dinâmica", year, {
+      sampledRepositories: [
+        sampleOf(`${login}/api`, [
+          [TRAILERS.copilot, 14],
+          [null, 66],
+        ]),
+      ],
+    }),
+
+  /** Amostra suficiente e nenhum sinal de IA: o reconhecimento de código artesanal. */
+  artesanal: (login, year) =>
+    profile(login, "Feito à Mão", year, { sampledRepositories: [sampleOf(`${login}/kernel`, [[null, 100]])] }),
+
+  /** A amostra de commits não pôde ser lida: Índice Vibecode sem dados, dizendo o motivo. */
+  "sem-amostra": (login, year) => profile(login, "Sem Amostra", year, { sampledRepositories: null }),
+
+  /** Nenhuma coautoria, mas com arquivo de instrução para agentes na raiz. */
+  disfarcado: (login, year) =>
+    profile(login, "Quem, Eu?", year, {
+      sampledRepositories: [sampleOf(`${login}/site`, [[null, 45]], ["README.md", "AGENTS.md"])],
+    }),
+
+  /** Menos de três repositórios e uma linguagem só. Amostra pequena demais: Índice Vibecode sem dados. */
   "poucos-repos": (login, year) =>
     profile(login, "Poucos Repos", year, {
       repositoryContributions: [
@@ -83,6 +153,7 @@ const FIXTURES: Record<string, (login: string, year: number) => RawProfileData> 
       ],
       ownedRepositories: [{ stars: 1 }],
       followers: 1,
+      sampledRepositories: [sampleOf(`${login}/tcc`, [[TRAILERS.claude, 12]])],
     }),
 
   /** Repositórios sem nenhuma linguagem detectada, e alcance só com seguidores. */
@@ -96,7 +167,7 @@ const FIXTURES: Record<string, (login: string, year: number) => RawProfileData> 
   /** Sem estrelas e com seguidores na casa dos milhões: o número grande é o de seguidores. */
   "muitos-seguidores": (login, year) => profile(login, "Muitos Seguidores", year, { followers: 12_345_678 }),
 
-  /** Ano com contribuições, mas sem repositório público, estrela ou seguidor: os três slides são pulados. */
+  /** Ano com contribuições, mas sem repositório público, estrela ou seguidor: os três slides são pulados e o Índice Vibecode fica sem dados. */
   "sem-repos": (login, year) => profile(login, "Sem Repos Públicos", year, {}),
 
   /** Nenhuma contribuição no ano: só a abertura. */

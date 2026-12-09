@@ -13,6 +13,7 @@ import type {
   WeekdayTotal,
   YearActivity,
 } from "./types";
+import { buildVibecodeIndex } from "./vibecode";
 
 const CONTRIBUTION_TYPES: ContributionType[] = ["commits", "pullRequests", "issues", "reviews"];
 
@@ -38,6 +39,7 @@ export function buildRetrospective(raw: RawProfileData, year: number): Retrospec
     topRepositories: buildTopRepositories(raw.repositoryContributions),
     topLanguages: buildTopLanguages(raw.repositoryContributions),
     reach: buildReach(raw),
+    vibecode: buildVibecodeIndex(raw.sampledRepositories),
   };
 }
 

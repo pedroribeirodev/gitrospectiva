@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { buildRetrospective } from "./build";
-import type { ContributionType, RawCalendarDay, RawProfileData, RawRepositoryContribution } from "./types";
+import type {
+  ContributionType,
+  RawCalendarDay,
+  RawProfileData,
+  RawRepositoryContribution,
+  RawSampledRepository,
+} from "./types";
 
 const YEAR = 2026;
 
@@ -27,8 +33,33 @@ const rawProfile = (overrides: Partial<RawProfileData> = {}): RawProfileData => 
   repositoryContributions: [],
   ownedRepositories: [],
   followers: 0,
+  sampledRepositories: [],
   ...overrides,
 });
+
+const CLAUDE_TRAILER = "Co-Authored-By: Claude <noreply@anthropic.com>";
+
+/** Repositório amostrado com um commit por mensagem informada. */
+const sampled = (
+  nameWithOwner: string,
+  messages: string[],
+  rootEntries: string[] = ["README.md", "src"],
+): RawSampledRepository => ({
+  nameWithOwner,
+  rootEntries,
+  commits: messages.map((message) => ({ message, authoredAt: "2026-03-14T10:00:00-03:00" })),
+});
+
+/** `count` mensagens de commit iguais, com o trailer informado quando há. */
+const messages = (count: number, trailer?: string): string[] =>
+  Array.from({ length: count }, () => (trailer ? `Ajusta o fluxo de login\n\n${trailer}` : "Ajusta o fluxo de login"));
+
+/** Índice Vibecode de um perfil com a amostra informada; falha se vier sem dados. */
+const measuredVibecodeOf = (sampledRepositories: RawSampledRepository[]) => {
+  const { vibecode } = buildRetrospective(rawProfile({ sampledRepositories }), YEAR);
+  if (vibecode.kind !== "measured") throw new Error("esperava um índice medido");
+  return vibecode;
+};
 
 /** Contribuições em um repositório: commits, a menos que outro tipo seja informado, e sem linguagens por padrão. */
 const inRepository = (
@@ -393,5 +424,160 @@ describe("buildRetrospective", () => {
     expect(retrospective.topRepositories).toEqual([]);
     expect(retrospective.topLanguages).toEqual([]);
     expect(retrospective.reach).toEqual({ stars: 0, followers: 3 });
+  });
+
+  it("mede a proporção de commits com coautoria de IA somando os repositórios amostrados", () => {
+    const vibecode = measuredVibecodeOf([
+      sampled("octocat/site", [...messages(10, CLAUDE_TRAILER), ...messages(20)]),
+      sampled("octocat/api", messages(10)),
+    ]);
+
+    expect(vibecode).toMatchObject({
+      level: "pair",
+      fraction: 0.25,
+      aiCommits: 10,
+      sampledCommits: 40,
+      sampledRepositories: 2,
+      tools: [{ name: "Claude", commits: 10, share: 1 }],
+    });
+  });
+
+  it("acima de 40% de coautoria é vibe coder; exatamente 40% ainda não", () => {
+    const above = measuredVibecodeOf([sampled("octocat/site", [...messages(41, CLAUDE_TRAILER), ...messages(59)])]);
+    const atThreshold = measuredVibecodeOf([sampled("octocat/site", [...messages(40, CLAUDE_TRAILER), ...messages(60)])]);
+
+    expect(above).toMatchObject({ level: "vibe", fraction: 0.41 });
+    expect(atThreshold).toMatchObject({ level: "pair", fraction: 0.4 });
+  });
+
+  it("0% com amostra suficiente e nenhum arquivo de instrução é feito à mão", () => {
+    const vibecode = measuredVibecodeOf([sampled("octocat/site", messages(20))]);
+
+    expect(vibecode).toMatchObject({
+      level: "handmade",
+      fraction: 0,
+      aiCommits: 0,
+      sampledCommits: 20,
+      tools: [],
+      agentInstructionFiles: [],
+    });
+  });
+
+  it("amostra insuficiente fica sem dados, nunca zero, mesmo com coautoria nos poucos commits", () => {
+    const withoutAi = buildRetrospective(rawProfile({ sampledRepositories: [sampled("octocat/site", messages(19))] }), YEAR);
+    const withAi = buildRetrospective(
+      rawProfile({ sampledRepositories: [sampled("octocat/site", messages(19, CLAUDE_TRAILER))] }),
+      YEAR,
+    );
+
+    expect(withoutAi.vibecode).toEqual({ kind: "no_data", reason: "insufficient_sample", sampledCommits: 19 });
+    expect(withAi.vibecode).toEqual({ kind: "no_data", reason: "insufficient_sample", sampledCommits: 19 });
+  });
+
+  it("perfil sem repositórios públicos com commits fica com o índice sem dados", () => {
+    const { vibecode } = buildRetrospective(rawProfile({ sampledRepositories: [] }), YEAR);
+
+    expect(vibecode).toEqual({ kind: "no_data", reason: "insufficient_sample", sampledCommits: 0 });
+  });
+
+  it("amostra que não pôde ser lida fica sem dados, com o motivo, em vez de parecer um perfil sem commits", () => {
+    const { vibecode } = buildRetrospective(rawProfile({ sampledRepositories: null }), YEAR);
+
+    expect(vibecode).toEqual({ kind: "no_data", reason: "sample_unavailable", sampledCommits: 0 });
+  });
+
+  it("reconhece o trailer de coautoria em qualquer combinação de maiúsculas e com espaços sobrando", () => {
+    const vibecode = measuredVibecodeOf([
+      sampled("octocat/site", [
+        ...messages(5, "Co-authored-by: Claude <noreply@anthropic.com>"),
+        ...messages(5, "CO-AUTHORED-BY: CLAUDE <NOREPLY@ANTHROPIC.COM>"),
+        ...messages(5, "  co-authored-by:   Claude Opus 4.5 <noreply@anthropic.com>  "),
+        ...messages(5),
+      ]),
+    ]);
+
+    expect(vibecode.aiCommits).toBe(15);
+    expect(vibecode.tools).toEqual([{ name: "Claude", commits: 15, share: 1 }]);
+  });
+
+  it("identifica cada ferramenta pelo trailer e as ordena por commits", () => {
+    const vibecode = measuredVibecodeOf([
+      sampled("octocat/site", [
+        ...messages(4, "Co-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>"),
+        ...messages(2, "Co-authored-by: GitHub Copilot <noreply@github.com>"),
+        ...messages(4, "Co-authored-by: Cursor <cursoragent@cursor.com>"),
+        ...messages(3, CLAUDE_TRAILER),
+        ...messages(2, "Co-authored-by: Codex <noreply@openai.com>"),
+        ...messages(1, "Co-authored-by: aider (gpt-4o) <noreply@aider.chat>"),
+        ...messages(1, "Co-authored-by: google-labs-jules[bot] <161369871+google-labs-jules[bot]@users.noreply.github.com>"),
+        ...messages(1, "Co-authored-by: Devin AI <158243242+devin-ai-integration[bot]@users.noreply.github.com>"),
+        ...messages(2),
+      ]),
+    ]);
+
+    expect(vibecode.aiCommits).toBe(18);
+    expect(vibecode.tools).toEqual([
+      { name: "Copilot", commits: 6, share: 1 },
+      { name: "Cursor", commits: 4, share: 4 / 6 },
+      { name: "Claude", commits: 3, share: 0.5 },
+      { name: "Codex", commits: 2, share: 2 / 6 },
+      { name: "Aider", commits: 1, share: 1 / 6 },
+      { name: "Devin", commits: 1, share: 1 / 6 },
+      { name: "Jules", commits: 1, share: 1 / 6 },
+    ]);
+  });
+
+  it("um commit com duas ferramentas conta uma vez no índice e uma vez para cada ferramenta", () => {
+    const both = `${CLAUDE_TRAILER}\nCo-authored-by: Cursor <cursoragent@cursor.com>`;
+    const vibecode = measuredVibecodeOf([sampled("octocat/site", [...messages(5, both), ...messages(15)])]);
+
+    expect(vibecode.aiCommits).toBe(5);
+    expect(vibecode.fraction).toBe(0.25);
+    expect(vibecode.tools).toEqual([
+      { name: "Claude", commits: 5, share: 1 },
+      { name: "Cursor", commits: 5, share: 1 },
+    ]);
+  });
+
+  it("coautoria de gente e menção a IA fora do trailer não contam", () => {
+    const vibecode = measuredVibecodeOf([
+      sampled("octocat/site", [
+        ...messages(5, "Co-authored-by: Claude Monet <claude@monet.example>"),
+        ...messages(5, "Co-authored-by: Devin Souza <devin@empresa.example>"),
+        ...messages(5, "Co-authored-by: Ana Lima <ana.lima@anthropic.com>"),
+        ...messages(5, "Co-authored-by: Gemini Prado <gemini@pessoal.example>"),
+        ...messages(5, "Co-authored-by: Copilot Fan <copilot.fan@pessoal.example>"),
+        ...messages(5, "Co-authored-by: Aider Lima <aider.lima@pessoal.example>"),
+        "Atualiza a doc do Claude e do Copilot",
+        "Remove a linha Co-authored-by: Claude <noreply@anthropic.com> do template",
+        "✨ feat: adiciona tela de login 🚀\n\n- item um\n- item dois\n- item três",
+        ...messages(10),
+      ]),
+    ]);
+
+    expect(vibecode).toMatchObject({ level: "handmade", aiCommits: 0, tools: [] });
+  });
+
+  it("arquivos de instrução para agentes na raiz contam como sinal secundário, sem mudar a proporção", () => {
+    const vibecode = measuredVibecodeOf([
+      sampled("octocat/site", messages(15), ["README.md", "AGENTS.md", ".cursor", "src"]),
+      sampled("octocat/api", messages(5), ["agents.md", "CLAUDE.md", "package.json"]),
+      sampled("octocat/docs", messages(5), ["docs", "LICENSE"]),
+    ]);
+
+    expect(vibecode).toMatchObject({
+      level: "undercover",
+      fraction: 0,
+      agentInstructionFiles: [".cursor", "AGENTS.md", "CLAUDE.md"],
+    });
+  });
+
+  it("arquivos de instrução de um repositório sem commits na amostra também contam", () => {
+    const vibecode = measuredVibecodeOf([
+      sampled("octocat/site", messages(20)),
+      sampled("octocat/vazio", [], [".github", "GEMINI.md"]),
+    ]);
+
+    expect(vibecode).toMatchObject({ level: "undercover", sampledRepositories: 1, agentInstructionFiles: ["GEMINI.md"] });
   });
 });

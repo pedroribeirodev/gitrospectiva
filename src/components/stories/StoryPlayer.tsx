@@ -14,16 +14,18 @@ import { ReachSlide } from "./ReachSlide";
 import { RepositoriesSlide } from "./RepositoriesSlide";
 import { RhythmSlide } from "./RhythmSlide";
 import { TotalSlide } from "./TotalSlide";
+import { VibecodeSlide } from "./VibecodeSlide";
 
 type Slide = { id: string; content: ReactNode };
 
 /**
  * A sequência de slides de uma retrospectiva. Ano sem atividade fica só com a
  * abertura, e um slide sem o que mostrar (nenhum repositório, nenhuma
- * linguagem, nenhuma estrela nem seguidor) é pulado.
+ * linguagem, nenhuma estrela nem seguidor) é pulado. O Índice Vibecode aparece
+ * sempre que há atividade: sem amostra, ele mesmo diz que está sem dados.
  */
 function slidesFor(retrospective: Retrospective): Slide[] {
-  const { activity, year, topRepositories, topLanguages, reach } = retrospective;
+  const { activity, year, topRepositories, topLanguages, reach, vibecode } = retrospective;
   const slides: Slide[] = [{ id: "opening", content: <OpeningSlide retrospective={retrospective} /> }];
   if (activity) {
     slides.push(
@@ -40,6 +42,7 @@ function slidesFor(retrospective: Retrospective): Slide[] {
     if (reach) {
       slides.push({ id: "reach", content: <ReachSlide reach={reach} /> });
     }
+    slides.push({ id: "vibecode", content: <VibecodeSlide vibecode={vibecode} year={year} /> });
   }
   return slides;
 }

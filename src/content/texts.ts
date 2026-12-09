@@ -3,7 +3,7 @@
  * Regra editorial: o humor zoa hábitos, nunca competência.
  */
 import { formatNumber } from "@/lib/format";
-import type { ContributionType } from "@/lib/retrospective/types";
+import type { ContributionType, VibecodeLevel } from "@/lib/retrospective/types";
 
 const SITE_NAME = "Gitrospectiva";
 
@@ -35,6 +35,33 @@ const contributionCount = (total: number): string =>
 const percent = (fraction: number): string => {
   const rounded = Math.round(fraction * 100);
   return rounded < 1 ? "<1%" : `${rounded}%`;
+};
+
+/** "1 commit", "24 commits". */
+const commitCount = (commits: number): string => `${formatNumber(commits)} ${commits === 1 ? "commit" : "commits"}`;
+
+/** "1 repositório", "5 repositórios". */
+const repositoryCount = (repositories: number): string =>
+  `${formatNumber(repositories)} ${repositories === 1 ? "repositório" : "repositórios"}`;
+
+/** Leitura de cada nível do Índice Vibecode. O tom celebra o hábito, com ou sem IA. */
+const VIBECODE_LEVELS: Record<VibecodeLevel, { title: string; quip: string }> = {
+  vibe: {
+    title: "Vibe coder com orgulho",
+    quip: "Você dirige, a IA digita. Dupla que entrega não se desfaz.",
+  },
+  pair: {
+    title: "Programação em dupla",
+    quip: "A IA entrou em alguns commits, mas quem manda no teclado ainda é você.",
+  },
+  undercover: {
+    title: "Zero coautoria. Será?",
+    quip: "Nenhum commit assinado por IA, mas tem instrução para agente na raiz. A gente não viu nada.",
+  },
+  handmade: {
+    title: "Código artesanal",
+    quip: "Nenhum sinal de IA. Fermentação natural, digitado tecla por tecla. Merece selo de origem.",
+  },
 };
 
 const CONTRIBUTION_TYPE_NAMES: Record<ContributionType, string> = {
@@ -149,6 +176,32 @@ export const texts = {
       stars > 0
         ? "Cada estrela é alguém que jurou que ia olhar seu código “depois, com calma”."
         : "Tem gente acompanhando cada push seu. Sem pressão.",
+  },
+  vibecode: {
+    title: "Índice Vibecode",
+    /** "42%" a partir de uma fração de 0 a 1. Zero é "0%"; qualquer coisa acima disso nunca arredonda para zero. */
+    percent: (fraction: number) => (fraction === 0 ? "0%" : percent(fraction)),
+    unit: "dos commits com coautoria de IA",
+    levelTitle: (level: VibecodeLevel) => VIBECODE_LEVELS[level].title,
+    levelQuip: (level: VibecodeLevel) => VIBECODE_LEVELS[level].quip,
+    toolsTitle: (count: number) => (count === 1 ? "Sua dupla do ano" : "Suas duplas do ano"),
+    commits: commitCount,
+    toolDescription: (name: string, commits: number) => `${name}: ${commitCount(commits)}`,
+    filesTitle: "Instruções para agentes na raiz",
+    more: (count: number) => `+${formatNumber(count)}`,
+    moreTools: (count: number) => `+ ${formatNumber(count)} ${count === 1 ? "outra ferramenta" : "outras ferramentas"}`,
+    disclaimer: (commits: number, repositories: number) =>
+      `Só enxergamos o que é público: uma amostra de ${commitCount(commits)} em ${repositoryCount(repositories)}.`,
+    noData: {
+      title: "Sem dados",
+      unavailableBody: "Não conseguimos ler seus commits públicos desta vez. Sem amostra, sem índice.",
+      body: (commits: number, year: number) =>
+        commits === 0
+          ? `Não achamos commits seus em repositórios públicos em ${year}. Sem amostra, sem índice.`
+          : `Só achamos ${commitCount(commits)} em repositórios públicos em ${year}. É pouco para cravar um número.`,
+      quip: "Aqui ninguém é acusado de vibecode no chute. O que acontece no repositório privado fica no repositório privado.",
+      disclaimer: "O índice só enxerga repositórios públicos e uma amostra de commits.",
+    },
   },
   errors: {
     notFound: {
