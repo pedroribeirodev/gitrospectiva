@@ -3,8 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { OpeningSlide } from "@/components/OpeningSlide";
 import { texts } from "@/content/texts";
-import { getRetrospective } from "@/lib/retrospective/get";
-import { normalizeUsername, retrospectivePath, SUPPORTED_YEAR } from "@/lib/retrospective/username";
+import { getRetrospective, type RetrospectiveResult } from "@/lib/retrospective/get";
+import { retrospectivePath, SUPPORTED_YEAR } from "@/lib/retrospective/routes";
+import { normalizeUsername } from "@/lib/retrospective/username";
 
 type Props = {
   params: Promise<{ year: string; username: string }>;
@@ -19,12 +20,11 @@ async function resolveParams(params: Props["params"]) {
   // Só o que parece um ano é tratado como retrospectiva; o resto é página inexistente.
   if (!/^\d{4}$/.test(year)) notFound();
 
-  const typed = safeDecode(rawUsername);
-  const username = normalizeUsername(typed);
-  const canonical = retrospectivePath(username);
+  const decoded = safeDecode(rawUsername);
+  const username = normalizeUsername(decoded);
 
-  if (year !== String(SUPPORTED_YEAR) || typed !== username) {
-    redirect(username ? canonical : "/");
+  if (year !== String(SUPPORTED_YEAR) || decoded !== username) {
+    redirect(username ? retrospectivePath(username, SUPPORTED_YEAR) : "/");
   }
   return { year: SUPPORTED_YEAR, username };
 }
@@ -37,25 +37,37 @@ function safeDecode(segment: string): string {
   }
 }
 
+type FailureKind = Exclude<RetrospectiveResult["kind"], "ok">;
+
+/** Texto da tela de erro para cada motivo de não haver retrospectiva. */
+function describeFailure(kind: FailureKind, username: string) {
+  switch (kind) {
+    case "not_found":
+      return { ...texts.errors.notFound, body: texts.errors.notFound.body(username) };
+    case "organization":
+      return { ...texts.errors.organization, body: texts.errors.organization.body(username) };
+    case "unavailable":
+      return texts.errors.unavailable;
+  }
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { year, username } = await resolveParams(params);
-  return { title: texts.site.retrospectiveTitle(username, year) };
+  const result = await getRetrospective(username, year);
+  if (result.kind === "ok") return { title: texts.site.retrospectiveTitle(username, year) };
+  return { title: texts.site.pageTitle(describeFailure(result.kind, username).title), robots: { index: false } };
 }
 
 export default async function RetrospectivePage({ params }: Props) {
   const { year, username } = await resolveParams(params);
   const result = await getRetrospective(username, year);
 
-  switch (result.kind) {
-    case "ok":
-      return <OpeningSlide retrospective={result.retrospective} />;
-    case "not_found":
-      return <ErrorScreen error={{ ...texts.errors.notFound, body: texts.errors.notFound.body(username) }} />;
-    case "organization":
-      return <ErrorScreen error={{ ...texts.errors.organization, body: texts.errors.organization.body(username) }} />;
-    case "unavailable":
-      return (
-        <ErrorScreen error={texts.errors.unavailable} submitLabel={texts.errors.retry} initialUsername={username} />
-      );
-  }
+  if (result.kind === "ok") return <OpeningSlide retrospective={result.retrospective} />;
+
+  const error = describeFailure(result.kind, username);
+  return result.kind === "unavailable" ? (
+    <ErrorScreen year={year} error={error} submitLabel={texts.errors.retry} initialUsername={username} />
+  ) : (
+    <ErrorScreen year={year} error={error} />
+  );
 }

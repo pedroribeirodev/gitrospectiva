@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { texts } from "@/content/texts";
-import { SUPPORTED_YEAR } from "@/lib/retrospective/username";
+import { SUPPORTED_YEAR } from "@/lib/retrospective/routes";
 import "./globals.css";
 
 const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display-face" });

@@ -1,6 +1,3 @@
-/** Único ano aceito no lançamento. O ano já é parâmetro em todas as camadas. */
-export const SUPPORTED_YEAR = 2026;
-
 /**
  * Formato permissivo de propósito: logins antigos e contas gerenciadas fogem da
  * regra atual do GitHub (hífen duplo, hífen no fim, "_"). Quem decide se o
@@ -24,8 +21,4 @@ export function normalizeUsername(input: string): string {
 /** Diz se um username já normalizado tem o formato de um login do GitHub. */
 export function isValidUsername(username: string): boolean {
   return GITHUB_LOGIN.test(username);
-}
-
-export function retrospectivePath(username: string, year: number = SUPPORTED_YEAR): string {
-  return `/${year}/${encodeURIComponent(normalizeUsername(username))}`;
 }

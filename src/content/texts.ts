@@ -2,13 +2,16 @@
  * Todos os textos da interface, separados dos componentes.
  * Regra editorial: o humor zoa hábitos, nunca competência.
  */
+const SITE_NAME = "Gitrospectiva";
+
 export const texts = {
   site: {
-    name: "Gitrospectiva",
-    title: (year: number) => `Gitrospectiva ${year} — seu ano no GitHub em stories`,
+    name: SITE_NAME,
+    title: (year: number) => `${SITE_NAME} ${year} — seu ano no GitHub em stories`,
     description: (year: number) =>
       `Digite um username do GitHub e veja a retrospectiva de ${year} em stories, com persona de dev e Índice Vibecode. Sem login.`,
-    retrospectiveTitle: (username: string, year: number) => `@${username} em ${year} — Gitrospectiva`,
+    retrospectiveTitle: (username: string, year: number) => `@${username} em ${year} — ${SITE_NAME}`,
+    pageTitle: (title: string) => `${title} — ${SITE_NAME}`,
   },
   home: {
     eyebrow: (year: number) => `Retrospectiva ${year}`,
@@ -22,11 +25,11 @@ export const texts = {
     placeholder: "seu-username",
     submit: "Ver retrospectiva",
     submitting: "Buscando commits…",
-    invalid: "Isso não parece um username do GitHub. Só letras, números e hífen.",
+    invalid: "Isso não parece um username do GitHub. Confere se não sobrou espaço ou caractere estranho.",
   },
   loading: "Contando seus quadradinhos verdes…",
   opening: {
-    eyebrow: (year: number) => `Gitrospectiva ${year}`,
+    eyebrow: (year: number) => `${SITE_NAME} ${year}`,
     greeting: "Esse foi o ano de",
     contributions: (total: number) => (total === 1 ? "contribuição" : "contribuições"),
     inYear: (year: number) => `em ${year}`,
@@ -43,7 +46,7 @@ export const texts = {
       emoji: "🏢",
       title: "Isso é uma organização",
       body: (username: string) =>
-        `“${username}” é uma organização, e a Gitrospectiva funciona só para perfis de pessoas. CNPJ não ganha retrospectiva. Tenta com o username de alguém do time.`,
+        `“${username}” é uma organização, e a ${SITE_NAME} funciona só para perfis de pessoas. CNPJ não ganha retrospectiva. Tenta com o username de alguém do time.`,
     },
     unavailable: {
       emoji: "🔧",
@@ -59,7 +62,3 @@ export const texts = {
     retry: "Tentar de novo",
   },
 } as const;
-
-export function formatNumber(value: number): string {
-  return new Intl.NumberFormat("pt-BR").format(value);
-}

@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ContributionBackdrop } from "@/components/ContributionBackdrop";
-import { formatNumber, texts } from "@/content/texts";
+import { texts } from "@/content/texts";
+import { formatNumber } from "@/lib/format";
 import type { Retrospective } from "@/lib/retrospective/types";
 
 /** Slide de abertura: confirma de quem é a retrospectiva. Só apresenta. */
@@ -20,7 +21,7 @@ export function OpeningSlide({ retrospective }: { retrospective: Retrospective }
             alt=""
             width={144}
             height={144}
-            priority
+            preload
             className="size-36 rounded-full border-4 border-contrib bg-surface object-cover"
           />
           <div>

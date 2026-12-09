@@ -58,7 +58,7 @@ type ProfileQueryResponse = {
  * Devolve os dados brutos do perfil no ano, ou diz por que não há retrospectiva.
  * Lança `GitHubApiError` quando a API falha ou o limite de requisições estoura.
  */
-export async function fetchGitHubProfile(username: string, year: number): Promise<GitHubProfileResult> {
+export async function fetchRawProfileData(username: string, year: number): Promise<GitHubProfileResult> {
   const token = process.env.GITHUB_TOKEN;
   if (!token) {
     throw new GitHubApiError("GITHUB_TOKEN não está configurado no servidor.");
@@ -92,7 +92,12 @@ export async function fetchGitHubProfile(username: string, year: number): Promis
     throw new GitHubApiError(`A API do GitHub respondeu com status ${response.status}.`);
   }
 
-  const payload = (await response.json()) as ProfileQueryResponse;
+  let payload: ProfileQueryResponse;
+  try {
+    payload = (await response.json()) as ProfileQueryResponse;
+  } catch (cause) {
+    throw new GitHubApiError("A API do GitHub devolveu uma resposta ilegível.", { cause });
+  }
   if (payload.errors?.length || !payload.data) {
     const reason = payload.errors?.map((error) => error.type ?? error.message).join(", ");
     throw new GitHubApiError(`A API do GitHub devolveu erro: ${reason ?? "resposta sem dados"}.`);
@@ -102,13 +107,13 @@ export async function fetchGitHubProfile(username: string, year: number): Promis
   if (!owner) return { kind: "not_found" };
   if (owner.__typename !== "User") return { kind: "organization" };
 
+  const totalContributions = owner.contributionsCollection?.contributionCalendar?.totalContributions;
+  if (typeof totalContributions !== "number") {
+    throw new GitHubApiError("A API do GitHub devolveu um perfil em formato inesperado.");
+  }
+
   return {
     kind: "ok",
-    raw: {
-      login: owner.login,
-      name: owner.name,
-      avatarUrl: owner.avatarUrl,
-      totalContributions: owner.contributionsCollection.contributionCalendar.totalContributions,
-    },
+    raw: { login: owner.login, name: owner.name, avatarUrl: owner.avatarUrl, totalContributions },
   };
 }

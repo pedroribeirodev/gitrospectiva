@@ -1,11 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { texts } from "@/content/texts";
-import { isValidUsername, normalizeUsername, retrospectivePath } from "@/lib/retrospective/username";
+import { retrospectivePath } from "@/lib/retrospective/routes";
+import { isValidUsername, normalizeUsername } from "@/lib/retrospective/username";
 
 type Props = {
+  /** Ano da retrospectiva para onde o formulário leva. */
+  year: number;
   submitLabel?: string;
   autoFocus?: boolean;
   /** Username já preenchido, para repetir a mesma busca. */
@@ -13,8 +16,9 @@ type Props = {
 };
 
 /** Campo de username que leva à página da retrospectiva. */
-export function UsernameForm({ submitLabel = texts.form.submit, autoFocus = false, initialValue = "" }: Props) {
+export function UsernameForm({ year, submitLabel = texts.form.submit, autoFocus = false, initialValue = "" }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const inputId = useId();
   const errorId = useId();
   const [value, setValue] = useState(initialValue);
@@ -28,10 +32,11 @@ export function UsernameForm({ submitLabel = texts.form.submit, autoFocus = fals
       setInvalid(true);
       return;
     }
+    const destination = retrospectivePath(username, year);
     startTransition(() => {
-      router.push(retrospectivePath(username));
-      // Mesmo endereço (tentar de novo): força buscar os dados outra vez.
-      router.refresh();
+      // Já estamos nesse endereço (tentar de novo): busca os dados outra vez.
+      if (destination === pathname) router.refresh();
+      else router.push(destination);
     });
   }
 

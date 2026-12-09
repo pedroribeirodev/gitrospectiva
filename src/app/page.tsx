@@ -1,7 +1,7 @@
 import { ContributionBackdrop } from "@/components/ContributionBackdrop";
 import { UsernameForm } from "@/components/UsernameForm";
 import { texts } from "@/content/texts";
-import { SUPPORTED_YEAR } from "@/lib/retrospective/username";
+import { SUPPORTED_YEAR } from "@/lib/retrospective/routes";
 
 export default function HomePage() {
   return (
@@ -13,7 +13,7 @@ export default function HomePage() {
         <p className="text-lg leading-snug text-fog">{texts.home.pitch(SUPPORTED_YEAR)}</p>
       </header>
       <div className="rise [animation-delay:120ms]">
-        <UsernameForm autoFocus />
+        <UsernameForm year={SUPPORTED_YEAR} autoFocus />
         <p className="mt-4 text-center text-sm text-fog/80">{texts.home.footnote}</p>
       </div>
     </main>
