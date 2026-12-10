@@ -198,6 +198,13 @@ export type PersonaId =
   | "reviewer"
   | "polyglot";
 
+/**
+ * De onde veio a persona: `strong` quando o sinal dela passou do limiar;
+ * `leaning` quando nenhum sinal foi forte e ela venceu só pela maior pontuação.
+ * O catálogo tem uma frase para cada caso, para não afirmar um hábito que o perfil não tem.
+ */
+export type PersonaStrength = "strong" | "leaning";
+
 /** A retrospectiva pronta para apresentação. Os stories e o card só leem isto. */
 export type Retrospective = {
   year: number;
@@ -228,4 +235,5 @@ export type Retrospective = {
   vibecode: VibecodeIndex;
   /** A persona do perfil, escolhida a partir de todo o resto. O mesmo perfil recebe sempre a mesma. */
   persona: PersonaId;
+  personaStrength: PersonaStrength;
 };

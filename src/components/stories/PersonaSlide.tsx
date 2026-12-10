@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { PERSONA_PIXEL_GRID, personas } from "@/content/personas";
+import { PERSONA_PIXEL_GRID, personaPhrase, personas } from "@/content/personas";
 import { texts } from "@/content/texts";
 import type { Retrospective } from "@/lib/retrospective/types";
 import { popVariants, riseVariants } from "./motion";
@@ -41,7 +41,8 @@ function PersonaPixels({ pixels, color }: { pixels: readonly string[]; color: st
 
 /** Slide final: a persona do perfil, com nome, frase, cor e visual do catálogo. Só apresenta. */
 export function PersonaSlide({ retrospective }: { retrospective: Retrospective }) {
-  const { name, phrase, color, pixels } = personas[retrospective.persona];
+  const { name, color, pixels } = personas[retrospective.persona];
+  const phrase = personaPhrase(retrospective.persona, retrospective.personaStrength);
 
   return (
     <div className="flex flex-1 flex-col justify-center gap-7 short:gap-4">

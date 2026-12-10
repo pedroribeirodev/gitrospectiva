@@ -151,9 +151,11 @@ Limitações conhecidas: commits feitos em máquinas remotas configuradas em UTC
 - Oito personas: Modo Avião, Vibe Coder, Artesão, Coruja, Maratonista de Streak, Guerreiro de Fim de Semana, Revisor Implacável e Poliglota.
 - A escolha é determinística, por prioridade:
   1. Modo Avião, para ano vazio ou quase vazio.
-  2. Vibe Coder, com mais de 40% de commits com coautoria de IA; Artesão, com exatamente 0% e amostra suficiente.
+  2. Vibe Coder, com mais de 40% de commits com coautoria de IA; Artesão, com amostra suficiente e nenhum sinal de IA: exatamente 0% de coautoria e nenhum arquivo de instrução para agentes nos repositórios do perfil. Com 0% e arquivo de instrução, a frase do Artesão seria falsa, e a escolha segue para os hábitos.
   3. Coruja, Maratonista, Guerreiro de Fim de Semana, Revisor e Poliglota, nessa ordem, quando o sinal correspondente é forte.
   4. Sem sinal forte, vence a persona de maior pontuação.
+- A pontuação de um hábito é quanto do caminho até o limiar o sinal já andou, a partir do ponto de partida de qualquer perfil. O fim de semana só pontua acima de dois sétimos das contribuições, que é o esperado de uma semana uniforme.
+- A persona escolhida no passo 4 é uma inclinação, não um sinal forte. Cada persona de hábito tem uma segunda frase para esse caso, que não afirma o hábito: um perfil com streak de um dia não pode ler que não conhece dia sem commit.
 - Os limiares exatos de "sinal forte" e "amostra suficiente" são definidos na implementação e fixados pelos testes.
 - Os textos são rascunhados na implementação e aprovados pelo dono do projeto antes do lançamento.
 
@@ -178,10 +180,11 @@ Se o tempo apertar, nesta ordem: estrelas e seguidores viram uma linha no slide 
 ## Testing Decisions
 
 - Um bom teste aqui verifica comportamento observável: dado um conjunto de dados brutos de um perfil, qual retrospectiva sai. Não verifica funções internas, ordem de chamadas nem estrutura de componentes.
-- O único ponto de teste automatizado é o construtor da retrospectiva. Por ser uma função pura, os testes usam dados brutos montados à mão e não precisam de rede, de mocks nem do relógio.
+- O único ponto de teste automatizado de comportamento é o construtor da retrospectiva. Por ser uma função pura, os testes usam dados brutos montados à mão e não precisam de rede, de mocks nem do relógio.
 - Casos cobertos:
   - cada uma das oito personas é alcançada por um perfil representativo;
   - empates seguem a ordem de prioridade;
+  - sem sinal forte, a persona de maior pontuação sai marcada como inclinação;
   - ano vazio resulta em Modo Avião;
   - streak que cruza virada de mês e streak interrompido;
   - dia mais intenso com empate;
@@ -189,7 +192,8 @@ Se o tempo apertar, nesta ordem: estrelas e seguidores viram uma linha no slide 
   - trailers de coautoria em variações de maiúsculas e de ferramenta;
   - hora favorita no fuso do autor, com commits sem fuso conhecido e com amostra insuficiente;
   - perfil sem repositórios públicos.
-- O cliente do GitHub, os stories e o card não têm testes automatizados neste escopo. São verificados manualmente no navegador, em viewport de celular, com três perfis: o do dono do projeto, um perfil muito grande e um perfil vazio.
+- O cliente do GitHub, os stories e o card não têm testes automatizados de comportamento neste escopo. São verificados manualmente no navegador, em viewport de celular, com três perfis: o do dono do projeto, um perfil muito grande e um perfil vazio.
+- Exceção, só de layout: um teste de navegador (Playwright) abre cada perfil de fixture em três tamanhos de tela de celular e falha quando algum slide passa da área útil. Ele não verifica conteúdo nem navegação além de avançar os slides, roda em um job próprio do CI e fica fora do pre-commit.
 - A pré-visualização social é verificada colando o link de produção no X e no LinkedIn.
 - Não há prior art: o projeto começa do zero.
 

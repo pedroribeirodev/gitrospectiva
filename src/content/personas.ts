@@ -5,15 +5,21 @@
  * Regra editorial: os textos zoam hábitos, nunca competência, quantidade ou
  * qualidade do trabalho. Tem que ser algo que a própria pessoa postaria rindo.
  */
-import type { PersonaId } from "@/lib/retrospective/types";
+import type { PersonaId, PersonaStrength } from "@/lib/retrospective/types";
 
 /** Lado da grade de pixels do visual de uma persona. */
 export const PERSONA_PIXEL_GRID = 11;
 
 export type Persona = {
   name: string;
-  /** A frase da persona, na segunda pessoa. */
+  /** A frase da persona, na segunda pessoa, para quando o sinal dela é forte. */
   phrase: string;
+  /**
+   * A frase para quando a persona venceu só pela maior pontuação, sem sinal
+   * forte: fala de uma inclinação e não afirma o hábito. `null` nas personas
+   * que só existem com sinal forte.
+   */
+  leaningPhrase: string | null;
   /** Cor da persona (hex), legível sobre o fundo escuro. */
   color: string;
   /**
@@ -27,6 +33,7 @@ export const personas: Record<PersonaId, Persona> = {
   airplane: {
     name: "Modo Avião",
     phrase: "Seu GitHub passou o ano em modo avião. Tem vida fora do terminal, e você foi lá conferir.",
+    leaningPhrase: null,
     color: "#58a6ff",
     pixels: [
       ".....#.....",
@@ -45,6 +52,7 @@ export const personas: Record<PersonaId, Persona> = {
   vibeCoder: {
     name: "Vibe Coder",
     phrase: "Você dá a direção e a IA pisa no acelerador. O teclado virou item opcional.",
+    leaningPhrase: null,
     color: "#f778ba",
     pixels: [
       "....#......",
@@ -63,6 +71,7 @@ export const personas: Record<PersonaId, Persona> = {
   artisan: {
     name: "Artesão",
     phrase: "Código feito à mão, tecla por tecla. Nenhuma IA foi incomodada na produção deste ano.",
+    leaningPhrase: null,
     color: "#e3b341",
     pixels: [
       "...........",
@@ -81,6 +90,7 @@ export const personas: Record<PersonaId, Persona> = {
   owl: {
     name: "Coruja",
     phrase: "Seu expediente começa quando o resto do fuso vai dormir. Commit bom é commit de madrugada.",
+    leaningPhrase: "Não é toda noite, mas a madrugada já conhece o seu teclado. Tem uma coruja aí dentro esperando o próximo prazo.",
     color: "#a371f7",
     pixels: [
       "##.......##",
@@ -99,6 +109,7 @@ export const personas: Record<PersonaId, Persona> = {
   streakRunner: {
     name: "Maratonista de Streak",
     phrase: "Dia sem commit? Não conhece. Seu calendário tem mais verde que gramado de estádio.",
+    leaningPhrase: "Ainda não é maratona, mas o treino está em dia: você foi aparecendo ao longo do ano, um quadradinho de cada vez.",
     color: "#fb8f44",
     pixels: [
       ".....#.....",
@@ -117,6 +128,7 @@ export const personas: Record<PersonaId, Persona> = {
   weekendWarrior: {
     name: "Guerreiro de Fim de Semana",
     phrase: "Sábado e domingo são os seus dias úteis. O side project agradece, o sofá reclama.",
+    leaningPhrase: "Durante a semana você até segura, mas no sábado e no domingo o editor abre sozinho. O side project já percebeu.",
     color: "#ff7b72",
     pixels: [
       ".........##",
@@ -135,6 +147,7 @@ export const personas: Record<PersonaId, Persona> = {
   reviewer: {
     name: "Revisor Implacável",
     phrase: "Nenhum PR passa sem a sua opinião. O “LGTM” só sai depois da última linha lida.",
+    leaningPhrase: "Entre um commit e outro, você dá uma espiada no código dos outros. Tem um revisor aí dentro pedindo mais PRs.",
     color: "#39c5cf",
     pixels: [
       "...####....",
@@ -153,6 +166,7 @@ export const personas: Record<PersonaId, Persona> = {
   polyglot: {
     name: "Poliglota",
     phrase: "Uma linguagem só é pouco para você. Seu editor troca de sintaxe mais do que você troca de aba.",
+    leaningPhrase: "Uma linguagem só não deu conta do seu ano. Ainda não é coleção de sintaxes, mas você já programa com sotaque.",
     color: "#7ee787",
     pixels: [
       "########...",
@@ -168,4 +182,10 @@ export const personas: Record<PersonaId, Persona> = {
       "..........+",
     ],
   },
+};
+
+/** A frase da persona para a força do sinal que a escolheu. */
+export const personaPhrase = (id: PersonaId, strength: PersonaStrength): string => {
+  const { phrase, leaningPhrase } = personas[id];
+  return strength === "leaning" ? (leaningPhrase ?? phrase) : phrase;
 };

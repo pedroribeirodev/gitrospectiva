@@ -1,4 +1,4 @@
-import type { PersonaId, Retrospective } from "./types";
+import type { PersonaId, PersonaStrength, Retrospective } from "./types";
 
 /** Com menos contribuições do que isto no ano, o perfil esteve em Modo Avião. */
 const NEARLY_EMPTY_CONTRIBUTIONS = 10;
@@ -24,18 +24,24 @@ const RELEVANT_LANGUAGE_FRACTION = 0.1;
 /** A partir de tantas linguagens relevantes, a variedade é um sinal forte. */
 const STRONG_LANGUAGE_COUNT = 4;
 
+/** Fração das contribuições que cai no sábado e no domingo em uma semana uniforme: o fim de semana só pontua acima disto. */
+const UNIFORM_WEEKEND_FRACTION = 2 / 7;
+
 const SATURDAY = 6;
 const SUNDAY = 0;
 
 /** O que a escolha da persona lê: a retrospectiva já construída, sem a própria persona. */
-type PersonaSignals = Omit<Retrospective, "persona">;
+type PersonaSignals = Omit<Retrospective, "persona" | "personaStrength">;
+
+type PersonaChoice = Pick<Retrospective, "persona" | "personaStrength">;
 
 /** Fração de `part` em `total`; 0 quando não há total. */
 const fractionOf = (part: number, total: number): number => (total > 0 ? part / total : 0);
 
 /**
  * As personas de hábito, na ordem de prioridade, cada uma com a sua pontuação:
- * o quanto o sinal chegou perto do próprio limiar. A partir de 1 o sinal é forte.
+ * quanto do caminho entre o ponto de partida de qualquer perfil e o limiar o
+ * sinal já andou. Zero é o ponto de partida; a partir de 1 o sinal é forte.
  */
 function habitScores({
   activity,
@@ -62,7 +68,11 @@ function habitScores({
   return [
     ["owl", fractionOf(nightCommits, commitHours?.commits ?? 0) / STRONG_NIGHT_FRACTION],
     ["streakRunner", (activity?.longestStreak.days ?? 0) / STRONG_STREAK_DAYS],
-    ["weekendWarrior", fractionOf(weekend, allWeek) / STRONG_WEEKEND_FRACTION],
+    [
+      "weekendWarrior",
+      Math.max(0, fractionOf(weekend, allWeek) - UNIFORM_WEEKEND_FRACTION) /
+        (STRONG_WEEKEND_FRACTION - UNIFORM_WEEKEND_FRACTION),
+    ],
     ["reviewer", fractionOf(reviews, allTypes) / STRONG_REVIEW_FRACTION],
     // Uma linguagem só é o ponto de partida de todo perfil: a variedade pontua a partir da segunda.
     ["polyglot", Math.max(0, relevantLanguages - 1) / (STRONG_LANGUAGE_COUNT - 1)],
@@ -77,22 +87,27 @@ function habitScores({
  * 3. a primeira persona de hábito com sinal forte, na ordem de `habitScores`;
  * 4. sem sinal forte, a de maior pontuação; no empate, a que vem antes na ordem.
  *
+ * Só no passo 4 a persona é uma inclinação (`leaning`), e não um sinal forte.
+ *
  * Os limiares do Índice Vibecode (amostra suficiente e proporção de vibe coder)
  * são os do próprio índice: a persona nunca contradiz o slide anterior.
  */
-export function choosePersona(signals: PersonaSignals): PersonaId {
+export function choosePersona(signals: PersonaSignals): PersonaChoice {
+  const strong = (persona: PersonaId): PersonaChoice => ({ persona, personaStrength: "strong" });
+
   const { activity, totalContributions, vibecode } = signals;
-  if (!activity || totalContributions < NEARLY_EMPTY_CONTRIBUTIONS) return "airplane";
+  if (!activity || totalContributions < NEARLY_EMPTY_CONTRIBUTIONS) return strong("airplane");
 
   if (vibecode.kind === "measured") {
-    if (vibecode.level === "vibe") return "vibeCoder";
-    if (vibecode.level === "handmade") return "artisan";
+    if (vibecode.level === "vibe") return strong("vibeCoder");
+    if (vibecode.level === "handmade") return strong("artisan");
   }
 
   const scores = habitScores(signals);
-  const strong = scores.find(([, score]) => score >= 1);
-  if (strong) return strong[0];
+  const strongHabit = scores.find(([, score]) => score >= 1);
+  if (strongHabit) return strong(strongHabit[0]);
 
   // `reduce` só troca quando a pontuação é maior: no empate fica quem veio antes.
-  return scores.reduce((best, candidate) => (candidate[1] > best[1] ? candidate : best))[0];
+  const [persona] = scores.reduce((best, candidate) => (candidate[1] > best[1] ? candidate : best));
+  return { persona, personaStrength: "leaning" };
 }

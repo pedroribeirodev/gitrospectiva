@@ -101,6 +101,10 @@ const rawProfile = (overrides: Partial<RawProfileData> = {}): RawProfileData => 
 
 const personaOf = (overrides: Partial<RawProfileData> = {}) => buildRetrospective(rawProfile(overrides), YEAR).persona;
 
+/** Se a persona veio de um sinal forte ou só da maior pontuação. */
+const strengthOf = (overrides: Partial<RawProfileData> = {}) =>
+  buildRetrospective(rawProfile(overrides), YEAR).personaStrength;
+
 /** Contagens por tipo com os reviews e os commits informados, e nada de pull requests e issues. */
 const withReviews = (reviews: number, commits: number) => ({ commits, pullRequests: 0, issues: 0, reviews });
 
@@ -353,6 +357,42 @@ describe("persona", () => {
       expect(
         personaOf({ repositoryContributions: [], contributionCounts: withReviews(0, 0), sampledRepositories: [] }),
       ).toBe("streakRunner");
+    });
+  });
+
+  describe("a persona diz se veio de um sinal forte ou só de uma inclinação", () => {
+    it("Modo Avião, Vibe Coder e Artesão são sempre fortes", () => {
+      expect(strengthOf({ calendar: calendar(() => 0) })).toBe("strong");
+      expect(strengthOf({ sampledRepositories: [sampled(50, 21)] })).toBe("strong");
+      expect(strengthOf({ sampledRepositories: [sampled(40)] })).toBe("strong");
+    });
+
+    it("um hábito no limiar é forte", () => {
+      expect(strengthOf({ calendar: withStreak(30) })).toBe("strong");
+      expect(strengthOf({ contributionCounts: withReviews(30, 70) })).toBe("strong");
+    });
+
+    it("sem sinal forte, a persona de maior pontuação é só uma inclinação", () => {
+      expect(strengthOf({ calendar: withStreak(29) })).toBe("leaning");
+      expect(strengthOf({ contributionCounts: withReviews(27, 73) })).toBe("leaning");
+      // O perfil sem nada que se destaque: a frase não pode afirmar um hábito que ele não tem.
+      expect(
+        strengthOf({ repositoryContributions: [], contributionCounts: withReviews(0, 0), sampledRepositories: [] }),
+      ).toBe("leaning");
+    });
+  });
+
+  describe("o fim de semana só pontua acima do que seria uma semana uniforme", () => {
+    it("dois sétimos das contribuições no fim de semana é o esperado de qualquer semana e não pontua", () => {
+      // 2 em cada sábado e 5 em cada quarta: exatamente 2/7 no fim de semana. Sobra o streak de 1 dia.
+      expect(personaOf({ calendar: withWeekendShare(2, 5) })).toBe("streakRunner");
+    });
+
+    it("acima disso, pontua pelo quanto do caminho até o limiar já foi andado", () => {
+      // 1 em cada sábado e 2 em cada quarta: um terço no fim de semana, a meio caminho entre 2/7 e 40%.
+      expect(personaOf({ calendar: withWeekendShare(1, 2) })).toBe("weekendWarrior");
+      // Dois terços do caminho até o limiar de reviews vencem esse meio caminho.
+      expect(personaOf({ calendar: withWeekendShare(1, 2), contributionCounts: withReviews(20, 80) })).toBe("reviewer");
     });
   });
 

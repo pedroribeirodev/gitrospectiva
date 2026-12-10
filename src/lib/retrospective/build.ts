@@ -44,7 +44,7 @@ export function buildRetrospective(raw: RawProfileData, year: number): Retrospec
     reach: buildReach(raw),
     vibecode: buildVibecodeIndex(raw.sampledRepositories, raw.login),
   };
-  return { ...metrics, persona: choosePersona(metrics) };
+  return { ...metrics, ...choosePersona(metrics) };
 }
 
 /** Estrelas e seguidores do perfil; `null` quando não há nem umas nem outros. */
