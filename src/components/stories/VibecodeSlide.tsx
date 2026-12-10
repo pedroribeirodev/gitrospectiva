@@ -5,10 +5,6 @@ import { CountUp } from "./CountUp";
 import { popVariants, riseVariants } from "./motion";
 import { ProportionBar } from "./ProportionBar";
 
-/** Ferramentas listadas no slide; as demais ficam de fora para caber na tela do celular. */
-const TOOLS_SHOWN = 3;
-/** Arquivos de instrução listados; o resto vira um "+N" para a lista ficar em uma linha. */
-const FILES_SHOWN = 3;
 
 /** Rótulo pequeno em maiúsculas que abre cada bloco do slide. */
 const LABEL = "font-mono text-xs uppercase tracking-widest text-fog";
@@ -50,12 +46,17 @@ export function VibecodeSlide({ vibecode, year }: { vibecode: VibecodeIndex; yea
     );
   }
 
-  const { level, fraction, sampledCommits, sampledRepositories, agentInstructionFiles } = vibecode;
-  const tools = vibecode.tools.slice(0, TOOLS_SHOWN);
-  const hiddenTools = vibecode.tools.length - tools.length;
-  const files = agentInstructionFiles.slice(0, FILES_SHOWN);
-  const hiddenFiles = agentInstructionFiles.length - files.length;
-  const percentage = Math.round(fraction * 100);
+  const {
+    level,
+    fraction,
+    sampledCommits,
+    sampledRepositories,
+    tools,
+    otherTools,
+    agentInstructionFiles,
+    otherAgentInstructionFiles,
+  } = vibecode;
+  const wholePercent = texts.vibecode.wholePercent(fraction);
 
   return (
     <div className="flex flex-1 flex-col justify-center gap-6 short:gap-3.5">
@@ -66,9 +67,9 @@ export function VibecodeSlide({ vibecode, year }: { vibecode: VibecodeIndex; yea
         <motion.p variants={popVariants} className="mt-1 origin-left">
           <span className="block text-[min(26vw,7rem)] font-bold leading-none tracking-tighter text-contrib short:text-[min(22vw,5.5rem)]">
             {/* Abaixo de 1% não há o que contar: o texto diz "0%" ou "<1%". */}
-            {percentage >= 1 ? (
+            {wholePercent !== null ? (
               <>
-                <CountUp value={percentage} />%
+                <CountUp value={wholePercent} />%
               </>
             ) : (
               texts.vibecode.percent(fraction)
@@ -103,8 +104,8 @@ export function VibecodeSlide({ vibecode, year }: { vibecode: VibecodeIndex; yea
               </li>
             ))}
           </ul>
-          {hiddenTools > 0 && (
-            <p className="mt-2 font-mono text-xs text-fog">{texts.vibecode.moreTools(hiddenTools)}</p>
+          {otherTools > 0 && (
+            <p className="mt-2 font-mono text-xs text-fog tiny:hidden">{texts.vibecode.moreTools(otherTools)}</p>
           )}
         </motion.div>
       )}
@@ -113,13 +114,15 @@ export function VibecodeSlide({ vibecode, year }: { vibecode: VibecodeIndex; yea
         <motion.div variants={riseVariants} className={tools.length > 0 ? "short:hidden" : undefined}>
           <h2 className={LABEL}>{texts.vibecode.filesTitle}</h2>
           <ul className="mt-2 flex flex-wrap gap-1.5">
-            {files.map((file) => (
+            {agentInstructionFiles.map((file) => (
               <li key={file} className="rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-xs">
                 {file}
               </li>
             ))}
-            {hiddenFiles > 0 && (
-              <li className="px-1 py-0.5 font-mono text-xs text-fog">{texts.vibecode.more(hiddenFiles)}</li>
+            {otherAgentInstructionFiles > 0 && (
+              <li className="px-1 py-0.5 font-mono text-xs text-fog">
+                {texts.vibecode.moreFiles(otherAgentInstructionFiles)}
+              </li>
             )}
           </ul>
         </motion.div>

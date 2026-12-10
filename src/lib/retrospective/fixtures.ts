@@ -38,10 +38,13 @@ const commitsIn = (
   languages: RawRepositoryLanguage[] = [],
 ): RawRepositoryContribution => ({ nameWithOwner, type: "commits", contributions, languages });
 
+/** Trailers de coautoria das ferramentas usadas nas amostras inventadas. */
 const TRAILERS = {
   claude: "Co-Authored-By: Claude <noreply@anthropic.com>",
   copilot: "Co-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>",
   cursor: "Co-authored-by: Cursor <cursoragent@cursor.com>",
+  codex: "Co-authored-by: Codex <noreply@openai.com>",
+  aider: "Co-authored-by: aider (gpt-4o) <noreply@aider.chat>",
 };
 
 /** Repositório amostrado com `count` commits por trailer informado (`null` é commit sem coautoria). */
@@ -102,20 +105,22 @@ const FIXTURES: Record<string, (login: string, year: number) => RawProfileData> 
       ownedRepositories: [{ stars: 1_204_388 }, { stars: 512 }],
       followers: 2_345_678,
       sampledRepositories: [
+        sampleOf("organizacao-de-nome-bem-comprido/plataforma-de-pagamentos-recorrentes", [
+          [TRAILERS.claude, 58],
+          [TRAILERS.cursor, 9],
+          [TRAILERS.codex, 4],
+          [TRAILERS.aider, 2],
+          [null, 27],
+        ]),
         sampleOf(
-          "organizacao-de-nome-bem-comprido/plataforma-de-pagamentos-recorrentes",
+          `${login}/caderno-de-experimentos`,
           [
-            [TRAILERS.claude, 58],
-            [TRAILERS.cursor, 9],
-            [null, 33],
+            [TRAILERS.claude, 61],
+            [TRAILERS.copilot, 24],
+            [null, 15],
           ],
           ["AGENTS.md", "CLAUDE.md", ".cursor", ".cursorrules", ".windsurfrules", "GEMINI.md", ".clinerules"],
         ),
-        sampleOf(`${login}/caderno-de-experimentos`, [
-          [TRAILERS.claude, 61],
-          [TRAILERS.copilot, 24],
-          [null, 15],
-        ]),
         sampleOf(`${login}/dotfiles`, [[null, 100]]),
       ],
     }),

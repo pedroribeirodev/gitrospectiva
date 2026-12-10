@@ -39,7 +39,7 @@ export function buildRetrospective(raw: RawProfileData, year: number): Retrospec
     topRepositories: buildTopRepositories(raw.repositoryContributions),
     topLanguages: buildTopLanguages(raw.repositoryContributions),
     reach: buildReach(raw),
-    vibecode: buildVibecodeIndex(raw.sampledRepositories),
+    vibecode: buildVibecodeIndex(raw.sampledRepositories, raw.login),
   };
 }
 

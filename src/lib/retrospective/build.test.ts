@@ -520,11 +520,8 @@ describe("buildRetrospective", () => {
       { name: "Copilot", commits: 6, share: 1 },
       { name: "Cursor", commits: 4, share: 4 / 6 },
       { name: "Claude", commits: 3, share: 0.5 },
-      { name: "Codex", commits: 2, share: 2 / 6 },
-      { name: "Aider", commits: 1, share: 1 / 6 },
-      { name: "Devin", commits: 1, share: 1 / 6 },
-      { name: "Jules", commits: 1, share: 1 / 6 },
     ]);
+    expect(vibecode.otherTools).toBe(4);
   });
 
   it("um commit com duas ferramentas conta uma vez no índice e uma vez para cada ferramenta", () => {
@@ -570,6 +567,63 @@ describe("buildRetrospective", () => {
       fraction: 0,
       agentInstructionFiles: [".cursor", "AGENTS.md", "CLAUDE.md"],
     });
+  });
+
+  it("arquivos de instrução em repositórios de terceiros não contam: o sinal é só dos repositórios do perfil", () => {
+    const vibecode = measuredVibecodeOf([
+      sampled("octocat/site", messages(20)),
+      sampled("kubernetes/kubernetes", messages(20), ["AGENTS.md", "CLAUDE.md"]),
+      sampled("Octocat/Dotfiles", messages(5), [".cursorrules"]),
+    ]);
+
+    expect(vibecode).toMatchObject({ level: "undercover", agentInstructionFiles: [".cursorrules"] });
+    expect(measuredVibecodeOf([sampled("kubernetes/kubernetes", messages(20), ["AGENTS.md"])])).toMatchObject({
+      level: "handmade",
+      agentInstructionFiles: [],
+    });
+  });
+
+  it("lista até três ferramentas e três arquivos de instrução, e conta o que ficou de fora", () => {
+    const vibecode = measuredVibecodeOf([
+      sampled(
+        "octocat/site",
+        [
+          ...messages(4, CLAUDE_TRAILER),
+          ...messages(3, "Co-authored-by: Cursor <cursoragent@cursor.com>"),
+          ...messages(2, "Co-authored-by: Codex <noreply@openai.com>"),
+          ...messages(1, "Co-authored-by: aider (gpt-4o) <noreply@aider.chat>"),
+          ...messages(1, "Co-authored-by: Amp <amp@ampcode.com>"),
+          ...messages(9),
+        ],
+        ["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursorrules", ".windsurfrules"],
+      ),
+    ]);
+
+    expect(vibecode.tools.map((tool) => tool.name)).toEqual(["Claude", "Cursor", "Codex"]);
+    expect(vibecode.otherTools).toBe(2);
+    expect(vibecode.agentInstructionFiles).toEqual([".cursorrules", ".windsurfrules", "AGENTS.md"]);
+    expect(vibecode.otherAgentInstructionFiles).toBe(2);
+  });
+
+  it.each([
+    ["Claude", "Claude Opus 4.5 <noreply@anthropic.com>"],
+    ["Claude", "Claude Code <claude-code@exemplo.example>"],
+    ["Copilot", "Copilot <175728472+Copilot@users.noreply.github.com>"],
+    ["Copilot", "copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>"],
+    ["Copilot", "GitHub Copilot <noreply@github.com>"],
+    ["Cursor", "Cursor Agent <cursoragent@cursor.com>"],
+    ["Codex", "Codex <noreply@openai.com>"],
+    ["Gemini", "gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>"],
+    ["Jules", "google-labs-jules[bot] <161369871+google-labs-jules[bot]@users.noreply.github.com>"],
+    ["Devin", "Devin AI <158243242+devin-ai-integration[bot]@users.noreply.github.com>"],
+    ["Aider", "aider (gpt-4o) <noreply@aider.chat>"],
+    ["Windsurf", "Windsurf <cascade@windsurf.com>"],
+    ["Amp", "Amp <amp@ampcode.com>"],
+    ["opencode", "opencode <noreply@opencode.ai>"],
+  ])("reconhece %s pela assinatura %s", (tool, coAuthor) => {
+    const vibecode = measuredVibecodeOf([sampled("octocat/site", messages(20, `Co-authored-by: ${coAuthor}`))]);
+
+    expect(vibecode.tools).toEqual([{ name: tool, commits: 20, share: 1 }]);
   });
 
   it("arquivos de instrução de um repositório sem commits na amostra também contam", () => {

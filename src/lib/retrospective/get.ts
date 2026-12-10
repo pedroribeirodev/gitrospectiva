@@ -19,18 +19,45 @@ const CACHE_SECONDS = 60 * 60 * 24;
  * Aumente quando o formato de `Retrospective` mudar, para que um deploy novo
  * não sirva retrospectivas guardadas no formato antigo.
  */
-const CACHE_VERSION = "v5";
+const CACHE_VERSION = "v6";
 
 /**
  * Respostas definitivas (retrospectiva, perfil inexistente, organização) ficam
  * em cache por 24 horas por par username e ano. Falhas da API lançam exceção e
- * por isso não são guardadas.
+ * por isso não são guardadas, assim como a retrospectiva que saiu sem a amostra
+ * de commits (ver `UncacheableResult`).
  *
  * Usa `unstable_cache` em vez de `use cache` de propósito: o cache precisa
  * sobreviver a deploys, e as entradas de `use cache` não são reaproveitadas
  * entre eles (ver a doc de `unstable_cache` do Next 16).
  */
-const loadCached = unstable_cache(load, ["retrospective", CACHE_VERSION], { revalidate: CACHE_SECONDS });
+const loadCached = unstable_cache(loadCacheable, ["retrospective", CACHE_VERSION], { revalidate: CACHE_SECONDS });
+
+/**
+ * Carrega um resultado que vale para a requisição atual, mas não pode ir para
+ * o cache. O `unstable_cache` guarda tudo o que a função devolve, então o
+ * único jeito de entregar sem guardar é lançar e desembrulhar do lado de fora.
+ */
+class UncacheableResult extends Error {
+  constructor(readonly result: RetrospectiveResult) {
+    super("Resultado que não deve ser guardado no cache.");
+    this.name = "UncacheableResult";
+  }
+}
+
+/** A amostra de commits não pôde ser lida: a retrospectiva saiu incompleta por uma falha passageira. */
+function isMissingCommitSample(result: RetrospectiveResult): boolean {
+  if (result.kind !== "ok") return false;
+  const { vibecode } = result.retrospective;
+  return vibecode.kind === "no_data" && vibecode.reason === "sample_unavailable";
+}
+
+/** Como `load`, mas recusa o cache para a retrospectiva incompleta, para que a próxima visita tente de novo. */
+async function loadCacheable(username: string, year: number): Promise<RetrospectiveResult> {
+  const result = await load(username, year);
+  if (isMissingCommitSample(result)) throw new UncacheableResult(result);
+  return result;
+}
 
 /** Busca o perfil no GitHub e constrói a retrospectiva, sem cache. */
 async function load(username: string, year: number): Promise<RetrospectiveResult> {
@@ -65,6 +92,7 @@ export const getRetrospective = cache(async (username: string, year: number): Pr
   try {
     return await (IS_DEVELOPMENT ? load : loadCached)(normalized, year);
   } catch (error) {
+    if (error instanceof UncacheableResult) return error.result;
     if (!(error instanceof GitHubApiError)) throw error;
     console.error(`[gitrospectiva] ${error.message}`, error.cause ?? "");
     return { kind: "unavailable" };

@@ -120,7 +120,7 @@ export type AiTool = {
 /**
  * Leitura do índice medido:
  * - `handmade`: nenhum sinal de IA (nem coautoria, nem arquivo de instrução);
- * - `undercover`: nenhuma coautoria, mas há arquivos de instrução para agentes;
+ * - `undercover`: nenhuma coautoria, mas há arquivos de instrução para agentes nos repositórios do perfil;
  * - `pair`: alguma coautoria, até o limiar de vibe coder;
  * - `vibe`: coautoria acima do limiar.
  */
@@ -144,10 +144,17 @@ export type VibecodeIndex =
       sampledCommits: number;
       /** Repositórios de onde veio ao menos um commit da amostra. */
       sampledRepositories: number;
-      /** Da ferramenta com mais commits para a com menos. Um commit pode ter mais de uma. */
+      /** Até três ferramentas, da com mais commits para a com menos. Um commit pode ter mais de uma. */
       tools: AiTool[];
-      /** Arquivos de instrução para agentes vistos na raiz dos repositórios amostrados, sem repetição. */
+      /** Ferramentas detectadas que ficaram fora da lista. */
+      otherTools: number;
+      /**
+       * Até três arquivos de instrução para agentes, em ordem alfabética e sem
+       * repetição, vistos na raiz dos repositórios amostrados que são do próprio perfil.
+       */
       agentInstructionFiles: string[];
+      /** Arquivos de instrução encontrados que ficaram fora da lista. */
+      otherAgentInstructionFiles: number;
     };
 
 /** A retrospectiva pronta para apresentação. Os stories e o card só leem isto. */

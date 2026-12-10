@@ -26,6 +26,10 @@ const AI_TOOLS: { name: string; signatures: RegExp[] }[] = [
   { name: "opencode", signatures: [/@opencode\.ai>/] },
 ];
 
+/** Ferramentas e arquivos de instrução listados; o que passar disso vira só uma contagem. */
+const TOOLS_LIMIT = 3;
+const AGENT_INSTRUCTION_FILES_LIMIT = 3;
+
 /** Arquivos e pastas de instrução para agentes procurados na raiz dos repositórios, pelo nome canônico. */
 const AGENT_INSTRUCTION_FILES = [
   "AGENTS.md",
@@ -52,9 +56,18 @@ function aiCoAuthorsOf(message: string): Set<string> {
   return tools;
 }
 
-/** Arquivos de instrução para agentes presentes na raiz de algum repositório, em ordem alfabética. */
-function findAgentInstructionFiles(repositories: RawSampledRepository[]): string[] {
-  const present = new Set(repositories.flatMap(({ rootEntries }) => rootEntries.map((entry) => entry.toLowerCase())));
+/**
+ * Arquivos de instrução para agentes presentes na raiz de algum repositório do
+ * próprio perfil, em ordem alfabética. Repositórios de terceiros ficam de fora:
+ * o `AGENTS.md` de um projeto alheio não diz nada sobre como a pessoa trabalha.
+ */
+function findAgentInstructionFiles(repositories: RawSampledRepository[], login: string): string[] {
+  const ownPrefix = `${login.toLowerCase()}/`;
+  const present = new Set(
+    repositories
+      .filter(({ nameWithOwner }) => nameWithOwner.toLowerCase().startsWith(ownPrefix))
+      .flatMap(({ rootEntries }) => rootEntries.map((entry) => entry.toLowerCase())),
+  );
   return AGENT_INSTRUCTION_FILES.filter((file) => present.has(file.toLowerCase())).sort((a, b) => a.localeCompare(b));
 }
 
@@ -66,11 +79,11 @@ function levelOf(fraction: number, hasAgentInstructions: boolean): VibecodeLevel
 }
 
 /**
- * O Índice Vibecode: que proporção dos commits amostrados tem coautoria de IA,
- * e quais ferramentas e arquivos de instrução para agentes apareceram.
+ * O Índice Vibecode de um perfil (`login`): que proporção dos commits amostrados
+ * tem coautoria de IA, e quais ferramentas e arquivos de instrução para agentes apareceram.
  * Só usa sinais verificáveis; o estilo da mensagem não conta.
  */
-export function buildVibecodeIndex(repositories: RawSampledRepository[] | null): VibecodeIndex {
+export function buildVibecodeIndex(repositories: RawSampledRepository[] | null, login: string): VibecodeIndex {
   if (!repositories) return { kind: "no_data", reason: "sample_unavailable", sampledCommits: 0 };
   const sampledCommits = repositories.reduce((sum, { commits }) => sum + commits.length, 0);
   if (sampledCommits < SUFFICIENT_SAMPLE_COMMITS) {
@@ -89,9 +102,11 @@ export function buildVibecodeIndex(repositories: RawSampledRepository[] | null):
 
   const ranked = [...commitsByTool].sort(([nameA, a], [nameB, b]) => b - a || nameA.localeCompare(nameB));
   const largest = ranked[0]?.[1] ?? 0;
-  const tools: AiTool[] = ranked.map(([name, commits]) => ({ name, commits, share: commits / largest }));
+  const tools: AiTool[] = ranked
+    .slice(0, TOOLS_LIMIT)
+    .map(([name, commits]) => ({ name, commits, share: commits / largest }));
 
-  const agentInstructionFiles = findAgentInstructionFiles(repositories);
+  const agentInstructionFiles = findAgentInstructionFiles(repositories, login);
   const fraction = aiCommits / sampledCommits;
 
   return {
@@ -102,6 +117,8 @@ export function buildVibecodeIndex(repositories: RawSampledRepository[] | null):
     sampledCommits,
     sampledRepositories: repositories.filter(({ commits }) => commits.length > 0).length,
     tools,
-    agentInstructionFiles,
+    otherTools: ranked.length - tools.length,
+    agentInstructionFiles: agentInstructionFiles.slice(0, AGENT_INSTRUCTION_FILES_LIMIT),
+    otherAgentInstructionFiles: Math.max(0, agentInstructionFiles.length - AGENT_INSTRUCTION_FILES_LIMIT),
   };
 }

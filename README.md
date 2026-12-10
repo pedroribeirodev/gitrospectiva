@@ -2,9 +2,13 @@
 
 Retrospectiva anual do GitHub em formato de stories, em pt-BR, com persona de dev e Índice Vibecode.
 
+**Site: <https://gitrospectiva.vercel.app>**
+
+Digite um username do GitHub e veja o ano daquele perfil em `/2026/username`. Não tem login e só lê dados públicos.
+
 A especificação do projeto fica em `SPEC.md`.
 
-## Desenvolvimento
+## Rodando localmente
 
 Requer Node 24 e pnpm.
 
@@ -13,6 +17,8 @@ pnpm install
 cp .env.example .env.local   # preencha GITHUB_TOKEN (fine-grained, só leitura pública)
 pnpm dev
 ```
+
+Abra <http://localhost:3000>. Sem token dá para ver só os perfis inventados listados abaixo.
 
 - `pnpm test`: testes do construtor da retrospectiva (Vitest)
 - `pnpm typecheck`: checagem de tipos
@@ -40,3 +46,9 @@ Cada perfil sem cache custa duas requisições GraphQL: a do perfil e a da amost
 Em desenvolvimento, o custo de cada consulta aparece no log do servidor (`custo N, restam M pontos na hora`).
 
 O token do GitHub é lido só no servidor, de `GITHUB_TOKEN`, e nunca é versionado.
+
+## Produção
+
+O site roda na Vercel. O deploy precisa de uma única variável de ambiente, `GITHUB_TOKEN`, configurada no painel do projeto (Settings → Environment Variables) com um token fine-grained somente leitura de dados públicos, de preferência de uma conta dedicada. O valor fica só lá: nunca no repositório.
+
+As métricas de acesso vêm do Vercel Analytics (`@vercel/analytics`, montado no layout raiz). Ele só envia dados em produção e precisa estar habilitado na aba Analytics do projeto na Vercel.

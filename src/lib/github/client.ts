@@ -316,7 +316,8 @@ const describeErrors = (errors: GraphQLResponse<unknown>["errors"]): string =>
  *
  * A amostra é acessória: se a consulta falhar ou demorar demais (pode acontecer
  * em repositórios de histórico gigante), devolve `null`, a retrospectiva sai
- * sem ela e o Índice Vibecode diz que não conseguiu ler os commits. Só o
+ * sem ela e o Índice Vibecode diz que não conseguiu ler os commits. Quando a
+ * falha atinge só parte dos repositórios, vale o que foi lido. Só o
  * estouro do limite de requisições é propagado, para que a falta de cota
  * derrube a retrospectiva inteira em vez de ir para o cache.
  */
@@ -354,7 +355,7 @@ async function fetchSampledRepositories(
 
   const data = payload.data;
   if (!data) return null;
-  return repositories.flatMap((nameWithOwner, index) => {
+  const sampled = repositories.flatMap((nameWithOwner, index) => {
     const repository = data[`r${index}`];
     if (!repository) return [];
     return [
@@ -367,6 +368,8 @@ async function fetchSampledRepositories(
       },
     ];
   });
+  // Erros e nenhum repositório lido: a amostra falhou, o que é diferente de não haver commits.
+  return payload.errors?.length && sampled.length === 0 ? null : sampled;
 }
 
 /** Os repositórios públicos com mais commits no ano, do maior para o menor: é deles que sai a amostra. */

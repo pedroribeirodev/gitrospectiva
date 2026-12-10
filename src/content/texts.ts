@@ -56,7 +56,7 @@ const VIBECODE_LEVELS: Record<VibecodeLevel, { title: string; quip: string }> = 
   },
   undercover: {
     title: "Zero coautoria. Será?",
-    quip: "Nenhum commit assinado por IA, mas tem instrução para agente na raiz. A gente não viu nada.",
+    quip: "Nenhum commit assinado por IA, mas tem instrução para agente no seu repositório. A gente não viu nada.",
   },
   handmade: {
     title: "Código artesanal",
@@ -181,14 +181,16 @@ export const texts = {
     title: "Índice Vibecode",
     /** "42%" a partir de uma fração de 0 a 1. Zero é "0%"; qualquer coisa acima disso nunca arredonda para zero. */
     percent: (fraction: number) => (fraction === 0 ? "0%" : percent(fraction)),
+    /** A porcentagem inteira, para o número animado; `null` quando ela arredonda para menos de 1 e só o texto serve. */
+    wholePercent: (fraction: number) => (Math.round(fraction * 100) >= 1 ? Math.round(fraction * 100) : null),
     unit: "dos commits com coautoria de IA",
     levelTitle: (level: VibecodeLevel) => VIBECODE_LEVELS[level].title,
     levelQuip: (level: VibecodeLevel) => VIBECODE_LEVELS[level].quip,
     toolsTitle: (count: number) => (count === 1 ? "Sua dupla do ano" : "Suas duplas do ano"),
     commits: commitCount,
     toolDescription: (name: string, commits: number) => `${name}: ${commitCount(commits)}`,
-    filesTitle: "Instruções para agentes na raiz",
-    more: (count: number) => `+${formatNumber(count)}`,
+    filesTitle: "Instruções para agentes nos seus repos",
+    moreFiles: (count: number) => `+${formatNumber(count)}`,
     moreTools: (count: number) => `+ ${formatNumber(count)} ${count === 1 ? "outra ferramenta" : "outras ferramentas"}`,
     disclaimer: (commits: number, repositories: number) =>
       `Só enxergamos o que é público: uma amostra de ${commitCount(commits)} em ${repositoryCount(repositories)}.`,
