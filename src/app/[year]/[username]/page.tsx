@@ -6,34 +6,33 @@ import { personas } from "@/content/personas";
 import { texts } from "@/content/texts";
 import { getRetrospective, type RetrospectiveResult } from "@/lib/retrospective/get";
 import {
+  canonicalRedirect,
   CARD_SIZE,
   cardImagePath,
   decodeSegment,
+  looksLikeYear,
   retrospectivePath,
   SUPPORTED_YEAR,
 } from "@/lib/retrospective/routes";
-import { normalizeUsername } from "@/lib/retrospective/username";
 
 type Props = {
   params: Promise<{ year: string; username: string }>;
 };
 
 /**
- * Lê os parâmetros da URL e leva qualquer variação (ano não suportado,
- * maiúsculas no username) para o endereço canônico da retrospectiva.
+ * Lê os parâmetros da URL. As variações do endereço (ano não suportado,
+ * maiúsculas ou "@" no username) já foram redirecionadas pelo `proxy.ts`, antes de a
+ * resposta começar; o redirecionamento daqui é a rede de segurança.
  */
 async function resolveParams(params: Props["params"]) {
-  const { year, username: rawUsername } = await params;
-  // Só o que parece um ano é tratado como retrospectiva; o resto é página inexistente.
-  if (!/^\d{4}$/.test(year)) notFound();
+  const { year, username } = await params;
+  if (!looksLikeYear(year)) notFound();
 
-  const decoded = decodeSegment(rawUsername);
-  const username = normalizeUsername(decoded);
+  const target = canonicalRedirect(year, username);
+  if (target) redirect(target);
 
-  if (year !== String(SUPPORTED_YEAR) || decoded !== username) {
-    redirect(username ? retrospectivePath(username, SUPPORTED_YEAR) : "/");
-  }
-  return { year: SUPPORTED_YEAR, username };
+  // Sem redirecionamento, o segmento decodificado já é o username normalizado.
+  return { year: SUPPORTED_YEAR, username: decodeSegment(username) };
 }
 
 type FailureKind = Exclude<RetrospectiveResult["kind"], "ok">;

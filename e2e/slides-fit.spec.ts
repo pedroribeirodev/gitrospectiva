@@ -114,3 +114,20 @@ for (const viewport of VIEWPORTS) {
     }
   });
 }
+
+/**
+ * A variação do endereço (aqui, maiúsculas no username) tem que virar um
+ * redirecionamento HTTP de verdade, antes de a página responder: os robôs das
+ * redes não seguem o `meta refresh` que sairia de dentro da página, e o link
+ * ficaria sem a pré-visualização do card. No navegador não dá para notar a
+ * diferença, porque ele segue os dois.
+ */
+test("o endereço com maiúsculas redireciona por HTTP para o canônico", async ({ request }) => {
+  const [fixture] = fixtureNames;
+  const canonical = `/${YEAR}/${FIXTURE_PREFIX}${fixture}`;
+
+  const response = await request.get(canonical.toUpperCase(), { maxRedirects: 0 });
+
+  expect(response.status()).toBe(307);
+  expect(new URL(response.headers().location ?? "", "http://localhost").pathname).toBe(canonical);
+});

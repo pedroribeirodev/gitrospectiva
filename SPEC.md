@@ -103,11 +103,13 @@ O humor segue uma regra editorial: zoa hábitos, nunca competência. O texto pre
 - Não há banco de dados. O único estado persistente é o cache de retrospectivas.
 - Rotas: página inicial com o campo de username; página da retrospectiva por ano e username; rota de imagem do card por ano e username, usada tanto na pré-visualização social quanto no download.
 - Apenas 2026 é aceito no lançamento; o ano já é parâmetro em todas as camadas.
+- As variações do endereço de uma retrospectiva (ano não suportado, maiúsculas ou "@" no username) são redirecionadas para o endereço canônico no `proxy.ts`, antes de a página começar a responder. Dentro da página, o redirecionamento sairia no meio do streaming, como 200 com `meta refresh`, que os robôs do X e do LinkedIn não seguem: o link digitado com maiúsculas ficaria sem a pré-visualização do card. A regra é uma função pura do módulo de rotas, usada pelo proxy e, como rede de segurança, pela página.
 
 ### Módulos
 
 - **Cliente do GitHub**: única parte que fala com a API GraphQL do GitHub. Recebe username e ano e devolve os dados brutos: perfil, coleção de contribuições do ano com calendário diário, contribuições por repositório, linguagens e estrelas dos repositórios, seguidores, e uma amostra do histórico de commits. Distingue usuário inexistente, organização e falha da API.
-- **Construtor da retrospectiva**: função pura que recebe os dados brutos e o ano e devolve a retrospectiva completa (todas as métricas, o Índice Vibecode e a persona). Não faz I/O, não lê o relógio e não usa aleatoriedade. É o módulo profundo do projeto e o único ponto de teste de comportamento (ver "Testing Decisions").
+- **Construtor da retrospectiva**: função pura que recebe os dados brutos e o ano e devolve a retrospectiva completa (todas as métricas, o Índice Vibecode e a persona). Não faz I/O, não lê o relógio e não usa aleatoriedade. É o módulo profundo do projeto e o ponto de teste de comportamento (ver "Testing Decisions").
+- **Rotas**: os endereços do site (retrospectiva, imagem do card, endereço público) e a regra do endereço canônico, em funções puras. O `proxy.ts` e a página só aplicam essa regra.
 - **Catálogo de personas**: dados estáticos com nome, frase, cor e visual de cada persona, mais os textos de cada slide. Fica separado dos componentes.
 - **Stories**: componentes de apresentação que recebem a retrospectiva pronta. Não calculam nada.
 - **Card**: renderização do card-resumo como imagem, a partir da mesma retrospectiva.
@@ -190,6 +192,7 @@ Se o tempo apertar, nesta ordem: estrelas e seguidores viram uma linha no slide 
 - Um bom teste aqui verifica comportamento observável: dado um conjunto de dados brutos de um perfil, qual retrospectiva sai. Não verifica funções internas, ordem de chamadas nem estrutura de componentes.
 - O único ponto de teste automatizado de comportamento é o construtor da retrospectiva. Por ser uma função pura, os testes usam dados brutos montados à mão e não precisam de rede, de mocks nem do relógio.
 - Além dele, dois testes de dados, sem comportamento próprio: o catálogo de personas (cada visual é uma grade completa de pixels válidos, para o slide não precisar corrigi-la) e a tabela com a persona de cada perfil de fixture, que passa pelo construtor e acusa a mudança que trocar a persona de um perfil.
+- Uma exceção pequena ao ponto único de teste: a regra do endereço canônico (para onde cada variação de ano e de username é redirecionada), também função pura, tem teste próprio, porque o que ela protege, a pré-visualização vista pelos robôs das redes, não aparece na verificação manual no navegador.
 - Casos cobertos:
   - cada uma das oito personas é alcançada por um perfil representativo;
   - empates seguem a ordem de prioridade;
@@ -201,8 +204,9 @@ Se o tempo apertar, nesta ordem: estrelas e seguidores viram uma linha no slide 
   - trailers de coautoria em variações de maiúsculas e de ferramenta;
   - hora favorita no fuso do autor, com commits sem fuso conhecido e com amostra insuficiente;
   - perfil sem repositórios públicos.
+  - endereço canônico: maiúsculas e "@" no username, ano não suportado, username vazio, e o que não é retrospectiva passa sem redirecionar.
 - O cliente do GitHub, os stories e o card não têm testes automatizados de comportamento neste escopo. São verificados manualmente no navegador, em viewport de celular, com três perfis: o do dono do projeto, um perfil muito grande e um perfil vazio.
-- Exceção, só de layout e de fumaça: um teste de navegador (Playwright) abre cada perfil de fixture em três tamanhos de tela de celular e falha quando algum slide passa da área útil ou quando um link ou botão do slide ou do cabeçalho está coberto por outro elemento e não receberia o toque. Também pede a imagem do card de cada fixture e falha se ela não sair como PNG, porque o desenho do card só quebra em tempo de execução. Ele não verifica conteúdo nem navegação além de avançar os slides, roda em um job próprio do CI e fica fora do pre-commit.
+- Exceção, só de layout e de fumaça: um teste de navegador (Playwright) abre cada perfil de fixture em três tamanhos de tela de celular e falha quando algum slide passa da área útil ou quando um link ou botão do slide ou do cabeçalho está coberto por outro elemento e não receberia o toque. Também pede a imagem do card de cada fixture e falha se ela não sair como PNG, porque o desenho do card só quebra em tempo de execução. E pede um endereço com maiúsculas sem seguir o redirecionamento, e falha se a resposta não for um redirecionamento HTTP para o endereço canônico: é o `proxy.ts` e o seu `matcher` que fazem isso, e o navegador não mostraria a falta. Ele não verifica conteúdo nem navegação além de avançar os slides, roda em um job próprio do CI e fica fora do pre-commit.
 - A pré-visualização social é verificada colando o link de produção no X e no LinkedIn.
 - Não há prior art: o projeto começa do zero.
 

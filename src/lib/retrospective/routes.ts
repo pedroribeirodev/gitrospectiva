@@ -8,6 +8,27 @@ export function retrospectivePath(username: string, year: number): string {
   return `/${year}/${encodeURIComponent(normalizeUsername(username))}`;
 }
 
+/** Só o que parece um ano é tratado como retrospectiva; o resto é página inexistente. */
+export function looksLikeYear(segment: string): boolean {
+  return /^\d{4}$/.test(segment);
+}
+
+/**
+ * Para onde um endereço de retrospectiva deve ser redirecionado, a partir dos
+ * segmentos crus da URL, ou `null` quando ele já é o canônico (ou nem é uma
+ * retrospectiva). Qualquer variação (ano não suportado, maiúsculas ou "@" no
+ * username) vai para o endereço canônico; sem username, para a página inicial.
+ */
+export function canonicalRedirect(year: string, rawUsername: string): string | null {
+  if (!looksLikeYear(year)) return null;
+
+  const decoded = decodeSegment(rawUsername);
+  const username = normalizeUsername(decoded);
+  if (year === String(SUPPORTED_YEAR) && decoded === username) return null;
+
+  return username ? retrospectivePath(username, SUPPORTED_YEAR) : "/";
+}
+
 /** Endereço público do site. Links compartilhados e a pré-visualização social apontam sempre para cá. */
 export const SITE_ORIGIN = "https://gitrospectiva.vercel.app";
 

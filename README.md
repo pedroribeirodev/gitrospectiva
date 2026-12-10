@@ -22,10 +22,10 @@ pnpm dev
 
 Abra <http://localhost:3000>. Sem token dá para ver só os perfis inventados listados abaixo.
 
-- `pnpm test`: testes do construtor da retrospectiva (Vitest)
+- `pnpm test`: testes do construtor da retrospectiva e da regra do endereço canônico (Vitest)
 - `pnpm typecheck`: checagem de tipos
-- `pnpm test:e2e`: abre cada perfil de fixture em três telas de celular e falha se algum slide não couber, se algum botão estiver coberto ou se a imagem do card não sair (Playwright; na primeira vez, rode `pnpm exec playwright install chromium`)
-- `pnpm build`: build de produção
+- `pnpm test:e2e`: abre cada perfil de fixture em três telas de celular e falha se algum slide não couber, se algum botão estiver coberto, se a imagem do card não sair ou se o endereço com maiúsculas não redirecionar por HTTP (Playwright; na primeira vez, rode `pnpm exec playwright install chromium`)
+- `pnpm build`: build de produção; `pnpm start` serve esse build, com cache e sem os perfis inventados, como na Vercel
 
 Em desenvolvimento a retrospectiva não fica em cache, então cada carregamento consulta o GitHub e mostra o código atual.
 
@@ -54,4 +54,4 @@ O token do GitHub é lido só no servidor, de `GITHUB_TOKEN`, e nunca é version
 
 O site roda na Vercel. O deploy precisa de uma única variável de ambiente, `GITHUB_TOKEN`, configurada no painel do projeto (Settings → Environment Variables) com um token fine-grained somente leitura de dados públicos, de preferência de uma conta dedicada. O valor fica só lá: nunca no repositório.
 
-As métricas de acesso vêm do Vercel Analytics (`@vercel/analytics`, montado no layout raiz). Ele só envia dados em produção e precisa estar habilitado na aba Analytics do projeto na Vercel.
+As métricas de acesso vêm do Vercel Analytics (`@vercel/analytics`, montado no layout raiz). Ele só envia dados nos deploys da Vercel (em desenvolvimento apenas registra no console) e precisa estar habilitado na aba Analytics do projeto na Vercel.
