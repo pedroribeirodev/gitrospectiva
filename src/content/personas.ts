@@ -5,7 +5,7 @@
  * Regra editorial: os textos zoam hábitos, nunca competência, quantidade ou
  * qualidade do trabalho. Tem que ser algo que a própria pessoa postaria rindo.
  */
-import type { PersonaId, PersonaStrength } from "@/lib/retrospective/types";
+import type { HabitPersonaId, PersonaId, PersonaStrength } from "@/lib/retrospective/types";
 
 /** Lado da grade de pixels do visual de uma persona. */
 export const PERSONA_PIXEL_GRID = 11;
@@ -14,12 +14,6 @@ export type Persona = {
   name: string;
   /** A frase da persona, na segunda pessoa, para quando o sinal dela é forte. */
   phrase: string;
-  /**
-   * A frase para quando a persona venceu só pela maior pontuação, sem sinal
-   * forte: fala de uma inclinação e não afirma o hábito. `null` nas personas
-   * que só existem com sinal forte.
-   */
-  leaningPhrase: string | null;
   /** Cor da persona (hex), legível sobre o fundo escuro. */
   color: string;
   /**
@@ -29,7 +23,17 @@ export type Persona = {
   pixels: readonly string[];
 };
 
-export const personas: Record<PersonaId, Persona> = {
+/**
+ * A frase para quando a persona venceu só pela maior pontuação, sem sinal
+ * forte: fala de uma inclinação e não afirma o hábito. Tem que ser verdadeira
+ * para o perfil mais fraco que pode recebê-la (ver `habitScores`). Toda
+ * persona de hábito tem a sua; as demais só existem com sinal forte.
+ */
+type Catalog = {
+  [Id in PersonaId]: Persona & { leaningPhrase: Id extends HabitPersonaId ? string : null };
+};
+
+export const personas: Catalog = {
   airplane: {
     name: "Modo Avião",
     phrase: "Seu GitHub passou o ano em modo avião. Tem vida fora do terminal, e você foi lá conferir.",
@@ -109,7 +113,8 @@ export const personas: Record<PersonaId, Persona> = {
   streakRunner: {
     name: "Maratonista de Streak",
     phrase: "Dia sem commit? Não conhece. Seu calendário tem mais verde que gramado de estádio.",
-    leaningPhrase: "Ainda não é maratona, mas o treino está em dia: você foi aparecendo ao longo do ano, um quadradinho de cada vez.",
+    // Chega a qualquer perfil com atividade, até o de um único dia: só afirma que há um quadradinho verde.
+    leaningPhrase: "Ainda não é maratona, mas toda corrida começa com o primeiro quadradinho verde. O seu já está no calendário.",
     color: "#fb8f44",
     pixels: [
       ".....#.....",
@@ -128,7 +133,7 @@ export const personas: Record<PersonaId, Persona> = {
   weekendWarrior: {
     name: "Guerreiro de Fim de Semana",
     phrase: "Sábado e domingo são os seus dias úteis. O side project agradece, o sofá reclama.",
-    leaningPhrase: "Durante a semana você até segura, mas no sábado e no domingo o editor abre sozinho. O side project já percebeu.",
+    leaningPhrase: "Durante a semana você até segura, mas no fim de semana o editor abre sozinho. O side project já percebeu.",
     color: "#ff7b72",
     pixels: [
       ".........##",
@@ -147,7 +152,7 @@ export const personas: Record<PersonaId, Persona> = {
   reviewer: {
     name: "Revisor Implacável",
     phrase: "Nenhum PR passa sem a sua opinião. O “LGTM” só sai depois da última linha lida.",
-    leaningPhrase: "Entre um commit e outro, você dá uma espiada no código dos outros. Tem um revisor aí dentro pedindo mais PRs.",
+    leaningPhrase: "Entre uma tarefa e outra, você dá uma espiada no código dos outros. Tem um revisor aí dentro pedindo mais PRs.",
     color: "#39c5cf",
     pixels: [
       "...####....",

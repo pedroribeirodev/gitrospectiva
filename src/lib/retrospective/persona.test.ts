@@ -159,23 +159,29 @@ describe("persona", () => {
     it("com 10 contribuições o ano já não é quase vazio", () => {
       const tenOnWeekends = calendar((dayOfYear, weekday) => (weekday === 6 && dayOfYear < 70 ? 1 : 0));
 
-      expect(personaOf({ calendar: tenOnWeekends })).toBe("weekendWarrior");
+      expect(personaOf({ calendar: tenOnWeekends })).not.toBe("airplane");
     });
   });
 
   describe("o uso de IA vem antes dos hábitos", () => {
+    // Streak de 365 dias, fim de semana e reviews acima do limiar e quatro linguagens; a madrugada vem da amostra.
     const everyStrongHabit: Partial<RawProfileData> = {
       calendar: calendar((_, weekday) => (isWeekend(weekday) ? 9 : 1)),
       contributionCounts: withReviews(50, 50),
       repositoryContributions: inLanguages("TypeScript", "Go", "Rust", "Python"),
     };
+    const allAtNight = 50;
 
     it("Vibe Coder vence qualquer hábito forte", () => {
-      expect(personaOf({ ...everyStrongHabit, sampledRepositories: [sampled(50, 30)] })).toBe("vibeCoder");
+      const sampledRepositories = [sampled(50, 30, ["README.md"], allAtNight)];
+
+      expect(personaOf({ ...everyStrongHabit, sampledRepositories })).toBe("vibeCoder");
     });
 
     it("Artesão vence qualquer hábito forte", () => {
-      expect(personaOf({ ...everyStrongHabit, sampledRepositories: [sampled(50)] })).toBe("artisan");
+      const sampledRepositories = [sampled(50, 0, ["README.md"], allAtNight)];
+
+      expect(personaOf({ ...everyStrongHabit, sampledRepositories })).toBe("artisan");
     });
 
     it("exatamente 40% de coautoria ainda não é Vibe Coder", () => {
@@ -203,6 +209,31 @@ describe("persona", () => {
     it("30% dos commits de madrugada é forte; abaixo disso, não", () => {
       expect(personaOf({ calendar: withStreak(45), sampledRepositories: sampledWithNightCommits(12) })).toBe("owl");
       expect(personaOf({ calendar: withStreak(45), sampledRepositories: sampledWithNightCommits(11) })).toBe("streakRunner");
+    });
+
+    it.each([
+      ["22h00", true],
+      ["04h59", true],
+      ["21h59", false],
+      ["05h00", false],
+    ])("a madrugada vai das 22h às 4h59: commit às %s conta? %s", (time, countsAsNight) => {
+      // 12 de 40 commits (30%, o limiar) na hora testada; os demais, às 10h.
+      const borderline: RawSampledRepository = {
+        nameWithOwner: "octocat/site",
+        rootEntries: ["README.md"],
+        commits: Array.from({ length: 40 }, (_, index) => {
+          const committedAtByAuthor = `2026-03-14T${index < 12 ? time.replace("h", ":") : "10:00"}:00-03:00`;
+          return {
+            message: index < 4 ? "Ajusta o login\n\nCo-Authored-By: Claude <noreply@anthropic.com>" : "Ajusta o login",
+            authoredAt: new Date(committedAtByAuthor).toISOString(),
+            committedAtByAuthor,
+          };
+        }),
+      };
+
+      expect(personaOf({ calendar: withStreak(45), sampledRepositories: [borderline] })).toBe(
+        countsAsNight ? "owl" : "streakRunner",
+      );
     });
 
     it("sem commits suficientes com fuso conhecido, a hora não conta: não há Coruja no chute", () => {
@@ -246,6 +277,41 @@ describe("persona", () => {
       expect(personaOf({ contributionCounts: withReviews(29, 71), repositoryContributions: fourLanguages })).toBe(
         "polyglot",
       );
+    });
+
+    it("linguagem com exatamente 10% do ano conta para o Poliglota; com menos, não", () => {
+      const withFourthLanguage = (thirdSize: number, fourthSize: number): RawRepositoryContribution[] => [
+        {
+          nameWithOwner: "octocat/site",
+          type: "commits",
+          contributions: 100,
+          languages: [
+            { name: "TypeScript", color: null, size: 4000 },
+            { name: "Go", color: null, size: 3000 },
+            { name: "Rust", color: null, size: thirdSize },
+            { name: "Shell", color: null, size: fourthSize },
+          ],
+        },
+      ];
+
+      expect(strengthOf({ repositoryContributions: withFourthLanguage(2000, 1000) })).toBe("strong");
+      expect(personaOf({ repositoryContributions: withFourthLanguage(2000, 1000) })).toBe("polyglot");
+      // 9,9%: a quarta linguagem não conta, e o Poliglota fica só como inclinação.
+      expect(strengthOf({ repositoryContributions: withFourthLanguage(2010, 990) })).toBe("leaning");
+    });
+
+    it("com menos de 20 contribuições, fim de semana e reviews não sustentam um hábito", () => {
+      // Todo sábado até somar 19 e depois 20 contribuições: 100% no fim de semana nos dois casos.
+      const saturdays = (count: number) => calendar((dayOfYear, weekday) => (weekday === 6 && dayOfYear < count * 7 ? 1 : 0));
+
+      expect(personaOf({ calendar: saturdays(19) })).toBe("streakRunner");
+      expect(strengthOf({ calendar: saturdays(19) })).toBe("leaning");
+      expect(personaOf({ calendar: saturdays(20) })).toBe("weekendWarrior");
+      expect(strengthOf({ calendar: saturdays(20) })).toBe("strong");
+
+      // Só reviews: 19 não bastam, 20 bastam.
+      expect(personaOf({ contributionCounts: withReviews(19, 0) })).toBe("streakRunner");
+      expect(personaOf({ contributionCounts: withReviews(20, 0) })).toBe("reviewer");
     });
 
     it("linguagem com menos de 10% do ano não conta para o Poliglota", () => {

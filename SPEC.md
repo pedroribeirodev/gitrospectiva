@@ -107,7 +107,7 @@ O humor segue uma regra editorial: zoa hábitos, nunca competência. O texto pre
 ### Módulos
 
 - **Cliente do GitHub**: única parte que fala com a API GraphQL do GitHub. Recebe username e ano e devolve os dados brutos: perfil, coleção de contribuições do ano com calendário diário, contribuições por repositório, linguagens e estrelas dos repositórios, seguidores, e uma amostra do histórico de commits. Distingue usuário inexistente, organização e falha da API.
-- **Construtor da retrospectiva**: função pura que recebe os dados brutos e o ano e devolve a retrospectiva completa (todas as métricas, o Índice Vibecode e a persona). Não faz I/O, não lê o relógio e não usa aleatoriedade. É o módulo profundo do projeto e o único ponto de teste.
+- **Construtor da retrospectiva**: função pura que recebe os dados brutos e o ano e devolve a retrospectiva completa (todas as métricas, o Índice Vibecode e a persona). Não faz I/O, não lê o relógio e não usa aleatoriedade. É o módulo profundo do projeto e o único ponto de teste de comportamento (ver "Testing Decisions").
 - **Catálogo de personas**: dados estáticos com nome, frase, cor e visual de cada persona, mais os textos de cada slide. Fica separado dos componentes.
 - **Stories**: componentes de apresentação que recebem a retrospectiva pronta. Não calculam nada.
 - **Card**: renderização do card-resumo como imagem, a partir da mesma retrospectiva.
@@ -155,13 +155,14 @@ Limitações conhecidas: commits feitos em máquinas remotas configuradas em UTC
   3. Coruja, Maratonista, Guerreiro de Fim de Semana, Revisor e Poliglota, nessa ordem, quando o sinal correspondente é forte.
   4. Sem sinal forte, vence a persona de maior pontuação.
 - A pontuação de um hábito é quanto do caminho até o limiar o sinal já andou, a partir do ponto de partida de qualquer perfil. O fim de semana só pontua acima de dois sétimos das contribuições, que é o esperado de uma semana uniforme.
-- A persona escolhida no passo 4 é uma inclinação, não um sinal forte. Cada persona de hábito tem uma segunda frase para esse caso, que não afirma o hábito: um perfil com streak de um dia não pode ler que não conhece dia sem commit.
+- Os hábitos medidos por fração têm amostra mínima, para que quatro contribuições num único sábado não virem um hábito: fim de semana e reviews só pontuam a partir de 20 contribuições, e a madrugada, a partir de 20 commits com fuso conhecido. A madrugada vai das 22h às 4h59, no horário local do autor.
+- A persona escolhida no passo 4 é uma inclinação, não um sinal forte. Cada persona de hábito tem uma segunda frase para esse caso, que não afirma o hábito: um perfil com streak de um dia não pode ler que não conhece dia sem commit. Como o streak de todo perfil com atividade é de pelo menos um dia, o Maratonista é a inclinação de quem não se destaca em nada, e a segunda frase dele só afirma que há um quadradinho verde no calendário.
 - Os limiares exatos de "sinal forte" e "amostra suficiente" são definidos na implementação e fixados pelos testes.
 - Os textos são rascunhados na implementação e aprovados pelo dono do projeto antes do lançamento.
 
 ### Experiência
 
-- Nove slides, nesta ordem: abertura; total de contribuições; heatmap; streak, dia da semana e hora; top repositórios; top linguagens; estrelas e seguidores; Índice Vibecode; persona com card-resumo.
+- Nove slides, nesta ordem: abertura; total de contribuições; heatmap; streak, dia da semana e hora; top repositórios; top linguagens; estrelas e seguidores; Índice Vibecode; persona com card-resumo. O slide de persona já existe; o card-resumo entra nele com o ticket de compartilhamento.
 - Toque na metade direita avança e na esquerda volta; uma barra de progresso segmentada mostra a posição.
 - Visual: fundo escuro, verde de contribuição como cor-âncora, tipografia grande e movimento ousado. Não usa o nome "Wrapped" nem a identidade do Spotify.
 - Perfil com ano vazio: abertura, depois direto para a persona Modo Avião e o card.

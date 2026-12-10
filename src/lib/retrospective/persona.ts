@@ -1,4 +1,4 @@
-import type { PersonaId, PersonaStrength, Retrospective } from "./types";
+import type { HabitPersonaId, PersonaId, Retrospective } from "./types";
 
 /** Com menos contribuições do que isto no ano, o perfil esteve em Modo Avião. */
 const NEARLY_EMPTY_CONTRIBUTIONS = 10;
@@ -24,6 +24,13 @@ const RELEVANT_LANGUAGE_FRACTION = 0.1;
 /** A partir de tantas linguagens relevantes, a variedade é um sinal forte. */
 const STRONG_LANGUAGE_COUNT = 4;
 
+/**
+ * Abaixo de tantas contribuições, uma fração delas (no fim de semana, em
+ * reviews) não sustenta um hábito: quatro contribuições num único sábado não
+ * fazem de ninguém um Guerreiro de Fim de Semana. Sem essa base, o hábito não pontua.
+ */
+const SUFFICIENT_HABIT_CONTRIBUTIONS = 20;
+
 /** Fração das contribuições que cai no sábado e no domingo em uma semana uniforme: o fim de semana só pontua acima disto. */
 const UNIFORM_WEEKEND_FRACTION = 2 / 7;
 
@@ -38,17 +45,23 @@ type PersonaChoice = Pick<Retrospective, "persona" | "personaStrength">;
 /** Fração de `part` em `total`; 0 quando não há total. */
 const fractionOf = (part: number, total: number): number => (total > 0 ? part / total : 0);
 
+/** Como `fractionOf`, mas 0 também quando o total é pequeno demais para sustentar um hábito. */
+const habitFractionOf = (part: number, total: number): number =>
+  total >= SUFFICIENT_HABIT_CONTRIBUTIONS ? fractionOf(part, total) : 0;
+
 /**
  * As personas de hábito, na ordem de prioridade, cada uma com a sua pontuação:
  * quanto do caminho entre o ponto de partida de qualquer perfil e o limiar o
  * sinal já andou. Zero é o ponto de partida; a partir de 1 o sinal é forte.
+ * O streak de todo perfil com atividade é de pelo menos um dia, então sempre
+ * há uma pontuação acima de zero.
  */
 function habitScores({
   activity,
   commitHours,
   contributionsByType,
   topLanguages,
-}: PersonaSignals): [PersonaId, number][] {
+}: PersonaSignals): [HabitPersonaId, number][] {
   // Sem hora favorita confiável (`commitHours` nulo), a Coruja não pontua.
   const nightCommits = (commitHours?.hours ?? [])
     .filter(({ hour }) => isNightHour(hour))
@@ -70,10 +83,10 @@ function habitScores({
     ["streakRunner", (activity?.longestStreak.days ?? 0) / STRONG_STREAK_DAYS],
     [
       "weekendWarrior",
-      Math.max(0, fractionOf(weekend, allWeek) - UNIFORM_WEEKEND_FRACTION) /
+      Math.max(0, habitFractionOf(weekend, allWeek) - UNIFORM_WEEKEND_FRACTION) /
         (STRONG_WEEKEND_FRACTION - UNIFORM_WEEKEND_FRACTION),
     ],
-    ["reviewer", fractionOf(reviews, allTypes) / STRONG_REVIEW_FRACTION],
+    ["reviewer", habitFractionOf(reviews, allTypes) / STRONG_REVIEW_FRACTION],
     // Uma linguagem só é o ponto de partida de todo perfil: a variedade pontua a partir da segunda.
     ["polyglot", Math.max(0, relevantLanguages - 1) / (STRONG_LANGUAGE_COUNT - 1)],
   ];

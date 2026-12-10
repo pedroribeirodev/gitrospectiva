@@ -198,6 +198,9 @@ export type PersonaId =
   | "reviewer"
   | "polyglot";
 
+/** As personas de hábito: as únicas que podem vencer só pela maior pontuação, sem sinal forte. */
+export type HabitPersonaId = Exclude<PersonaId, "airplane" | "vibeCoder" | "artisan">;
+
 /**
  * De onde veio a persona: `strong` quando o sinal dela passou do limiar;
  * `leaning` quando nenhum sinal foi forte e ela venceu só pela maior pontuação.
