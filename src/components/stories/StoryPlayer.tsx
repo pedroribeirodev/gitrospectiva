@@ -139,6 +139,7 @@ export function StoryPlayer({ retrospective }: { retrospective: Retrospective })
             {slide && (
               <motion.div
                 key={slide.id}
+                data-slide={slide.id}
                 variants={slideVariants}
                 initial="hidden"
                 animate="visible"

@@ -41,7 +41,7 @@ export function RhythmSlide({ activity, commitHours }: { activity: YearActivity;
           {texts.rhythm.weekdayName(favoriteWeekday.weekday)}
         </motion.p>
 
-        <motion.ul variants={riseVariants} className={`mt-5 flex items-end gap-2 short:mt-4 short:h-16 ${commitHours ? "h-20" : "h-24"}`}>
+        <motion.ul variants={riseVariants} className={`mt-5 flex items-end gap-2 short:mt-4 short:h-16 tiny:h-14 ${commitHours ? "h-20" : "h-24"}`}>
           {weekdays.map(({ weekday, contributions, share }) => {
             const isFavorite = weekday === favoriteWeekday.weekday;
             return (

@@ -36,7 +36,7 @@ export function VibecodeSlide({ vibecode, year }: { vibecode: VibecodeIndex; yea
             ? texts.vibecode.noData.unavailableBody
             : texts.vibecode.noData.body(vibecode.sampledCommits, year)}
         </motion.p>
-        <motion.p variants={riseVariants} className="text-lg leading-snug text-fog">
+        <motion.p variants={riseVariants} className="text-lg leading-snug text-fog tiny:hidden">
           {texts.vibecode.noData.quip}
         </motion.p>
         <motion.p variants={riseVariants} className={DISCLAIMER}>

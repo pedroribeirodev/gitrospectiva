@@ -17,12 +17,15 @@ export function OpeningSlide({ retrospective }: { retrospective: Retrospective }
           width={160}
           height={160}
           preload
-          className="size-40 short:size-28 rounded-full border-4 border-contrib bg-surface object-cover"
+          className="size-40 rounded-full short:size-28 tiny:size-20 border-4 border-contrib bg-surface object-cover"
         />
       </motion.div>
       <motion.div variants={riseVariants}>
         <p className="text-xl text-fog">{texts.opening.greeting}</p>
-        <h1 className="break-words text-5xl font-bold leading-[1.02] tracking-tight">{profile.displayName}</h1>
+        {/* Nomes longos encolhem nas telas baixas; o que passar de quatro linhas é cortado com reticências. */}
+        <h1 className="line-clamp-4 break-words text-5xl font-bold leading-[1.05] tracking-tight short:text-4xl tiny:text-3xl">
+          {profile.displayName}
+        </h1>
         <p className="mt-3 font-mono text-lg text-contrib">@{profile.login}</p>
       </motion.div>
       {!activity && (

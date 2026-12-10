@@ -251,6 +251,9 @@ const FIXTURES: Record<string, (login: string, year: number) => RawProfileData> 
     }),
 };
 
+/** Nomes de todas as fixtures, para quem precisa percorrê-las (os testes de navegador). */
+export const fixtureNames = Object.keys(FIXTURES);
+
 /** Dados brutos da fixture com esse username, ou `null` quando o nome não existe. */
 export function fixtureProfile(username: string, year: number): RawProfileData | null {
   if (!username.startsWith(FIXTURE_PREFIX)) return null;

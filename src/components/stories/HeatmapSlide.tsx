@@ -17,8 +17,11 @@ export function HeatmapSlide({ activity, year }: { activity: YearActivity; year:
   const { heatmap, busiestMonth, busiestDay } = activity;
 
   return (
-    <div className="flex flex-1 flex-col justify-center gap-7 short:gap-4">
-      <motion.h1 variants={riseVariants} className="text-4xl font-bold leading-[1.02] tracking-tight short:text-3xl">
+    <div className="flex flex-1 flex-col justify-center gap-7 short:gap-4 tiny:gap-3">
+      <motion.h1
+        variants={riseVariants}
+        className="text-4xl font-bold leading-[1.02] tracking-tight short:text-3xl tiny:text-2xl"
+      >
         {texts.heatmap.title}
       </motion.h1>
 
