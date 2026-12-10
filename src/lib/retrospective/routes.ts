@@ -21,6 +21,14 @@ export function cardImagePath(username: string, year: number): string {
   return `${retrospectivePath(username, year)}/card.png`;
 }
 
+/** Parâmetro que pede a imagem do card como arquivo para baixar, em vez de imagem para exibir. */
+export const CARD_DOWNLOAD_PARAM = "download";
+
+/** A imagem do card como anexo: o endereço do botão de download. */
+export function cardDownloadPath(username: string, year: number): string {
+  return `${cardImagePath(username, year)}?${CARD_DOWNLOAD_PARAM}`;
+}
+
 /** Tamanho do card em pixels, na proporção que o X e o LinkedIn usam na pré-visualização de links. */
 export const CARD_SIZE = { width: 1200, height: 630 };
 

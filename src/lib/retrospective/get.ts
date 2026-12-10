@@ -45,17 +45,18 @@ class UncacheableResult extends Error {
   }
 }
 
-/** A amostra de commits não pôde ser lida: a retrospectiva saiu incompleta por uma falha passageira. */
-function isMissingCommitSample(result: RetrospectiveResult): boolean {
-  if (result.kind !== "ok") return false;
-  const { vibecode } = result.retrospective;
+/**
+ * A amostra de commits não pôde ser lida: a retrospectiva saiu incompleta por
+ * uma falha passageira. Nem ela nem o card dela devem ficar guardados em cache.
+ */
+export function isMissingCommitSample({ vibecode }: Retrospective): boolean {
   return vibecode.kind === "no_data" && vibecode.reason === "sample_unavailable";
 }
 
 /** Como `load`, mas recusa o cache para a retrospectiva incompleta, para que a próxima visita tente de novo. */
 async function loadCacheable(username: string, year: number): Promise<RetrospectiveResult> {
   const result = await load(username, year);
-  if (isMissingCommitSample(result)) throw new UncacheableResult(result);
+  if (result.kind === "ok" && isMissingCommitSample(result.retrospective)) throw new UncacheableResult(result);
   return result;
 }
 

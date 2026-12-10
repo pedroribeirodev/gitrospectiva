@@ -2,7 +2,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { personas } from "@/content/personas";
 import { texts } from "@/content/texts";
-import { CARD_SIZE, cardImagePath, retrospectiveUrl } from "@/lib/retrospective/routes";
+import { CARD_SIZE, cardDownloadPath, cardImagePath, retrospectiveUrl } from "@/lib/retrospective/routes";
 import type { Retrospective } from "@/lib/retrospective/types";
 import { linkedInShareUrl, xPostUrl } from "@/lib/share";
 import { popVariants, riseVariants } from "./motion";
@@ -41,7 +41,7 @@ export function CardSlide({ retrospective }: { retrospective: Retrospective }) {
 
       <motion.div variants={riseVariants} className="grid grid-cols-2 gap-2">
         <a
-          href={`${card}?download`}
+          href={cardDownloadPath(profile.login, year)}
           download={texts.card.fileName(profile.login, year)}
           className={`${ACTION} col-span-2 bg-contrib text-ink hover:brightness-110`}
         >

@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { SummaryCard } from "@/components/card/SummaryCard";
 import { texts } from "@/content/texts";
-import { getRetrospective } from "@/lib/retrospective/get";
-import { CARD_SIZE, decodeSegment, SUPPORTED_YEAR } from "@/lib/retrospective/routes";
+import { getRetrospective, isMissingCommitSample } from "@/lib/retrospective/get";
+import { CARD_DOWNLOAD_PARAM, CARD_SIZE, decodeSegment, SUPPORTED_YEAR } from "@/lib/retrospective/routes";
 
 /** As fontes do card não dependem da requisição: são lidas uma vez, a partir da raiz do projeto. */
 const font = (file: string) => readFile(join(process.cwd(), "assets/fonts", file));
@@ -15,9 +15,6 @@ const fonts = Promise.all([font("SpaceGrotesk-Medium.woff"), font("SpaceGrotesk-
  * CDN e no navegador, para o card não se afastar muito do que a página mostra.
  */
 const CACHED = "public, max-age=3600, s-maxage=3600";
-
-/** Parâmetro que pede o card como arquivo para baixar, em vez de imagem para exibir. */
-const DOWNLOAD_PARAM = "download";
 
 /**
  * Imagem do card-resumo de um perfil em um ano, em PNG. É a pré-visualização
@@ -35,8 +32,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ year
 
   const { retrospective } = result;
   const [medium, bold] = await fonts;
-  // Sem a amostra de commits a retrospectiva não foi para o cache; o card incompleto também não vai.
-  const incomplete = retrospective.vibecode.kind === "no_data" && retrospective.vibecode.reason === "sample_unavailable";
 
   return new ImageResponse(<SummaryCard retrospective={retrospective} />, {
     ...CARD_SIZE,
@@ -45,8 +40,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ year
       { name: "Space Grotesk", data: bold, weight: 700, style: "normal" },
     ],
     headers: {
-      "Cache-Control": incomplete ? "no-store" : CACHED,
-      ...(new URL(request.url).searchParams.has(DOWNLOAD_PARAM) && {
+      // Sem a amostra de commits a retrospectiva não foi para o cache; o card incompleto também não vai.
+      "Cache-Control": isMissingCommitSample(retrospective) ? "no-store" : CACHED,
+      ...(new URL(request.url).searchParams.has(CARD_DOWNLOAD_PARAM) && {
         "Content-Disposition": `attachment; filename="${texts.card.fileName(retrospective.profile.login, SUPPORTED_YEAR)}"`,
       }),
     },
