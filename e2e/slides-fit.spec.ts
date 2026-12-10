@@ -51,12 +51,39 @@ function measureOverflow(page: Page) {
   });
 }
 
+/**
+ * Os controles do slide visível e do cabeçalho (links e botões) que não
+ * receberiam o toque: no centro de cada um, o elemento do topo é outro. Pega
+ * sobreposição, z-index errado e controle esquecido sem `pointer-events-auto`.
+ */
+function findBlockedControls(page: Page) {
+  return page.locator("main").evaluate((player) => {
+    const blocked: string[] = [];
+    for (const control of player.querySelectorAll("[data-slide] a, [data-slide] button, header a, header button")) {
+      const rect = control.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      if (top !== control && !control.contains(top)) blocked.push(control.textContent?.trim() || control.outerHTML);
+    }
+    return blocked;
+  });
+}
+
+for (const fixture of fixtureNames) {
+  test(`o card de ${fixture} sai como imagem PNG`, async ({ request }) => {
+    const response = await request.get(`/${YEAR}/${FIXTURE_PREFIX}${fixture}/card.png`);
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("image/png");
+  });
+}
+
 for (const viewport of VIEWPORTS) {
   test.describe(`em ${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport });
 
     for (const fixture of fixtureNames) {
-      test(`todo slide de ${fixture} cabe na tela`, async ({ page }) => {
+      test(`todo slide de ${fixture} cabe na tela e tem os controles clicáveis`, async ({ page }) => {
         await page.goto(`/${YEAR}/${FIXTURE_PREFIX}${fixture}`);
         await expect(page.locator(INTERACTIVE_PLAYER)).toBeVisible();
 
@@ -74,6 +101,9 @@ for (const viewport of VIEWPORTS) {
           for (const [side, pixels] of Object.entries(overflow)) {
             expect.soft(pixels, `slide "${slide}" passa ${pixels}px da área útil (${side})`).toBeLessThanOrEqual(TOLERANCE);
           }
+
+          const blocked = await findBlockedControls(page);
+          expect.soft(blocked, `slide "${slide}" tem controles que não recebem o toque`).toEqual([]);
 
           if (position < slideCount) {
             await page.keyboard.press("ArrowRight");

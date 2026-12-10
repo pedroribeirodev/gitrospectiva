@@ -202,7 +202,7 @@ Se o tempo apertar, nesta ordem: estrelas e seguidores viram uma linha no slide 
   - hora favorita no fuso do autor, com commits sem fuso conhecido e com amostra insuficiente;
   - perfil sem repositórios públicos.
 - O cliente do GitHub, os stories e o card não têm testes automatizados de comportamento neste escopo. São verificados manualmente no navegador, em viewport de celular, com três perfis: o do dono do projeto, um perfil muito grande e um perfil vazio.
-- Exceção, só de layout: um teste de navegador (Playwright) abre cada perfil de fixture em três tamanhos de tela de celular e falha quando algum slide passa da área útil. Ele não verifica conteúdo nem navegação além de avançar os slides, roda em um job próprio do CI e fica fora do pre-commit.
+- Exceção, só de layout e de fumaça: um teste de navegador (Playwright) abre cada perfil de fixture em três tamanhos de tela de celular e falha quando algum slide passa da área útil ou quando um link ou botão do slide ou do cabeçalho está coberto por outro elemento e não receberia o toque. Também pede a imagem do card de cada fixture e falha se ela não sair como PNG, porque o desenho do card só quebra em tempo de execução. Ele não verifica conteúdo nem navegação além de avançar os slides, roda em um job próprio do CI e fica fora do pre-commit.
 - A pré-visualização social é verificada colando o link de produção no X e no LinkedIn.
 - Não há prior art: o projeto começa do zero.
 

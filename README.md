@@ -24,7 +24,7 @@ Abra <http://localhost:3000>. Sem token dá para ver só os perfis inventados li
 
 - `pnpm test`: testes do construtor da retrospectiva (Vitest)
 - `pnpm typecheck`: checagem de tipos
-- `pnpm test:e2e`: abre cada perfil de fixture em três telas de celular e falha se algum slide não couber (Playwright; na primeira vez, rode `pnpm exec playwright install chromium`)
+- `pnpm test:e2e`: abre cada perfil de fixture em três telas de celular e falha se algum slide não couber, se algum botão estiver coberto ou se a imagem do card não sair (Playwright; na primeira vez, rode `pnpm exec playwright install chromium`)
 - `pnpm build`: build de produção
 
 Em desenvolvimento a retrospectiva não fica em cache, então cada carregamento consulta o GitHub e mostra o código atual.
