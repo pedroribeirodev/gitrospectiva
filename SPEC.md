@@ -162,7 +162,7 @@ Limitações conhecidas: commits feitos em máquinas remotas configuradas em UTC
 
 ### Experiência
 
-- Nove slides, nesta ordem: abertura; total de contribuições; heatmap; streak, dia da semana e hora; top repositórios; top linguagens; estrelas e seguidores; Índice Vibecode; persona com card-resumo. O slide de persona já existe; o card-resumo entra nele com o ticket de compartilhamento.
+- Dez slides, nesta ordem: abertura; total de contribuições; heatmap; streak, dia da semana e hora; top repositórios; top linguagens; estrelas e seguidores; Índice Vibecode; persona; card-resumo com compartilhamento. O card ganhou um slide próprio, depois da persona: o visual, o nome e a frase da persona já ocupam a tela inteira nos celulares pequenos, e o card com os botões não caberia junto.
 - Toque na metade direita avança e na esquerda volta; uma barra de progresso segmentada mostra a posição.
 - Visual: fundo escuro, verde de contribuição como cor-âncora, tipografia grande e movimento ousado. Não usa o nome "Wrapped" nem a identidade do Spotify.
 - Perfil com ano vazio: abertura, depois direto para a persona Modo Avião e o card.
@@ -172,11 +172,18 @@ Limitações conhecidas: commits feitos em máquinas remotas configuradas em UTC
 - A página da retrospectiva declara a imagem do card como pré-visualização social.
 - Os botões do X e do LinkedIn abrem o intent de post da própria rede; não há integração de API com elas.
 - Texto padrão do post: "Meu 2026 no GitHub: sou {persona} 🎯 Descubra a sua → {link} #Gitrospectiva2026".
-- O download entrega a mesma imagem do card em PNG.
+- O download entrega a mesma imagem do card em PNG. O botão pede a imagem como anexo, porque os navegadores embutidos das redes ignoram o atributo de download do link; o toque longo na imagem também permite salvá-la.
+- O card tem 1200×630, a proporção da pré-visualização de links no X e no LinkedIn, e mostra a persona (visual, nome e frase), o username, o nome "Gitrospectiva 2026" e os principais números: total de contribuições, maior sequência e Índice Vibecode, este só quando foi medido.
+- O card do Modo Avião não leva números: um ano vazio ou quase vazio não vira placar.
+- O slide do card mostra a própria imagem, os botões de download, X e LinkedIn, e um convite para quem chegou por um link gerar a própria retrospectiva. O link "Fazer a minha" do cabeçalho, presente em todos os slides, continua lá.
+- O link compartilhado e a pré-visualização apontam sempre para o endereço público do site, mesmo quando a página é aberta em outro endereço (desenvolvimento, deploy de preview).
+- A imagem do card pode ficar guardada na CDN e no navegador por uma hora, além das 24 horas do cache da retrospectiva. Esse cache não é estado do projeto: vale por deploy e não passa pelo `CACHE_VERSION`. O card de uma retrospectiva que saiu sem a amostra de commits não é guardado.
+- Os endereços de intent do X e do LinkedIn ficam em um módulo próprio, pequeno, sem estado.
+- A fonte do card (Space Grotesk, a mesma do site) fica versionada em `assets/fonts`, porque a imagem é desenhada no servidor, sem as fontes do navegador.
 
 ### Ordem de corte
 
-Se o tempo apertar, nesta ordem: estrelas e seguidores viram uma linha no slide de total; repositórios e linguagens se fundem; heatmap e streak se fundem. O Índice Vibecode e o slide de persona não são cortados.
+Se o tempo apertar, nesta ordem: estrelas e seguidores viram uma linha no slide de total; repositórios e linguagens se fundem; heatmap e streak se fundem. O Índice Vibecode, o slide de persona e o do card não são cortados.
 
 ## Testing Decisions
 
@@ -217,5 +224,5 @@ Se o tempo apertar, nesta ordem: estrelas e seguidores viram uma linha no slide 
 - Prazo: em produção em 10/12/2026.
 - Lançamento em `gitrospectiva.vercel.app`. Os domínios `gitrospectiva.com.br` e `gitrospectiva.com` estavam livres em 09/12/2026 e o registro fica com o dono do projeto.
 - Ficam com o dono do projeto: criar o token do GitHub e configurá-lo como variável de ambiente (nunca no chat nem no repositório), fazer o login e o deploy na Vercel, e aprovar os textos das personas.
-- Definição de pronto: página inicial funcionando; os nove slides navegáveis no celular; link com pré-visualização do card no X e no LinkedIn; download do PNG; teste manual com os três perfis; analytics ligado; em produção.
+- Definição de pronto: página inicial funcionando; os dez slides navegáveis no celular; link com pré-visualização do card no X e no LinkedIn; download do PNG; teste manual com os três perfis; analytics ligado; em produção.
 - Limitação conhecida e comunicada na interface: o Índice Vibecode enxerga apenas repositórios públicos e uma amostra de commits.

@@ -223,6 +223,30 @@ export const texts = {
     label: (year: number) => `Em ${year}, você foi`,
     footnote: "Escolhida pelos seus hábitos públicos do ano. Qual foi a dos seus amigos?",
   },
+  card: {
+    brand: (year: number) => `${SITE_NAME} ${year}`,
+    personaLabel: (year: number) => `Persona de ${year}`,
+    contributionsUnit: (total: number) => (total === 1 ? "contribuição" : "contribuições"),
+    streakUnit: (days: number) => (days === 1 ? "dia de sequência" : "dias seguidos"),
+    vibecodeLabel: "Índice Vibecode",
+    invite: (host: string) => `Descubra a sua em ${host}`,
+    alt: (username: string, persona: string, year: number) =>
+      `Card-resumo de @${username} na ${SITE_NAME} ${year}: ${persona}`,
+    fileName: (username: string, year: number) => `gitrospectiva-${year}-${username}.png`,
+  },
+  share: {
+    title: "Seu ano em um card",
+    download: "Baixar PNG",
+    x: "Postar no X",
+    linkedIn: "LinkedIn",
+    /** O texto padrão do post. Só o X aceita texto pronto; o LinkedIn recebe apenas o link. */
+    postText: (persona: string, link: string, year: number) =>
+      `Meu ${year} no GitHub: sou ${persona} 🎯 Descubra a sua → ${link} #${SITE_NAME}${year}`,
+    description: (username: string, persona: string, year: number) =>
+      `@${username} foi ${persona} em ${year}. Descubra qual é a sua persona de dev.`,
+    inviteLead: "Chegou aqui por um link? A sua também fica pronta em segundos.",
+    inviteCta: "Fazer a minha retrospectiva",
+  },
   errors: {
     notFound: {
       emoji: "🔍",

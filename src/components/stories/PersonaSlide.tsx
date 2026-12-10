@@ -1,11 +1,8 @@
 import { motion } from "motion/react";
-import { PERSONA_PIXEL_GRID, personaPhrase, personas } from "@/content/personas";
+import { PERSONA_PIXEL_GRID, PERSONA_PIXEL_OPACITY, personaPhrase, personas } from "@/content/personas";
 import { texts } from "@/content/texts";
 import type { Retrospective } from "@/lib/retrospective/types";
 import { popVariants, riseVariants } from "./motion";
-
-/** Opacidade de cada tipo de pixel do visual: cheio e meio-tom. Vazio não é desenhado. */
-const PIXEL_OPACITY: Record<string, number> = { "#": 1, "+": 0.45 };
 
 /**
  * O visual da persona, em pixel art, na cor dela. Os quadradinhos acendem em
@@ -21,7 +18,7 @@ function PersonaPixels({ pixels, color }: { pixels: readonly string[]; color: st
       {pixels.flatMap((row, y) =>
         // A grade chega completa do catálogo: o teste dele garante onze linhas de onze pixels válidos.
         Array.from(row, (pixel, x) => {
-          const opacity = PIXEL_OPACITY[pixel];
+          const opacity = PERSONA_PIXEL_OPACITY[pixel];
           return opacity === undefined ? (
             <span key={`${x}-${y}`} className="aspect-square rounded-[3px] bg-white/[0.04]" />
           ) : (
@@ -40,7 +37,7 @@ function PersonaPixels({ pixels, color }: { pixels: readonly string[]; color: st
   );
 }
 
-/** Slide final: a persona do perfil, com nome, frase, cor e visual do catálogo. Só apresenta. */
+/** Slide da persona do perfil, com nome, frase, cor e visual do catálogo. Só apresenta. */
 export function PersonaSlide({ retrospective }: { retrospective: Retrospective }) {
   const { name, color, pixels } = personas[retrospective.persona];
   const phrase = personaPhrase(retrospective.persona, retrospective.personaStrength);

@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ContributionBackdrop } from "@/components/ContributionBackdrop";
 import { texts } from "@/content/texts";
 import type { Retrospective } from "@/lib/retrospective/types";
+import { CardSlide } from "./CardSlide";
 import { HeatmapSlide } from "./HeatmapSlide";
 import { LanguagesSlide } from "./LanguagesSlide";
 import { slideVariants } from "./motion";
@@ -21,10 +22,10 @@ type Slide = { id: string; content: ReactNode };
 
 /**
  * A sequência de slides de uma retrospectiva. Ano sem atividade vai da
- * abertura direto para a persona, e um slide sem o que mostrar (nenhum
+ * abertura direto para a persona e o card, e um slide sem o que mostrar (nenhum
  * repositório, nenhuma linguagem, nenhuma estrela nem seguidor) é pulado. O
  * Índice Vibecode aparece sempre que há atividade: sem amostra, ele mesmo diz
- * que está sem dados. A persona fecha toda retrospectiva.
+ * que está sem dados. A persona e o card-resumo fecham toda retrospectiva.
  */
 function slidesFor(retrospective: Retrospective): Slide[] {
   const { activity, commitHours, year, topRepositories, topLanguages, reach, vibecode } = retrospective;
@@ -46,7 +47,10 @@ function slidesFor(retrospective: Retrospective): Slide[] {
     }
     slides.push({ id: "vibecode", content: <VibecodeSlide vibecode={vibecode} year={year} /> });
   }
-  slides.push({ id: "persona", content: <PersonaSlide retrospective={retrospective} /> });
+  slides.push(
+    { id: "persona", content: <PersonaSlide retrospective={retrospective} /> },
+    { id: "card", content: <CardSlide retrospective={retrospective} /> },
+  );
   return slides;
 }
 

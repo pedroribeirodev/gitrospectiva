@@ -1,6 +1,6 @@
 /**
  * Catálogo de personas: nome, frase, cor e visual de cada uma, separados dos
- * componentes. O slide final e o card só leem daqui.
+ * componentes. O slide da persona e o card só leem daqui.
  *
  * Regra editorial: os textos zoam hábitos, nunca competência, quantidade ou
  * qualidade do trabalho. Tem que ser algo que a própria pessoa postaria rindo.
@@ -9,6 +9,9 @@ import type { HabitPersonaId, PersonaId, PersonaStrength } from "@/lib/retrospec
 
 /** Lado da grade de pixels do visual de uma persona. */
 export const PERSONA_PIXEL_GRID = 11;
+
+/** Opacidade de cada tipo de pixel do visual: cheio e meio-tom. O vazio não está aqui: quem desenha decide como apagá-lo. */
+export const PERSONA_PIXEL_OPACITY: Record<string, number> = { "#": 1, "+": 0.45 };
 
 export type Persona = {
   name: string;

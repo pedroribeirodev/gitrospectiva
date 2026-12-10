@@ -6,6 +6,8 @@ Retrospectiva anual do GitHub em formato de stories, em pt-BR, com persona de de
 
 Digite um username do GitHub e veja o ano daquele perfil em `/2026/username`. Não tem login e só lê dados públicos.
 
+O card-resumo de cada perfil é uma imagem em `/2026/username/card.png`: é a pré-visualização do link no X e no LinkedIn e o arquivo do botão de download.
+
 A especificação do projeto fica em `SPEC.md`.
 
 ## Rodando localmente
