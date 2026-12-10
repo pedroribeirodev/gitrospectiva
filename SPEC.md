@@ -125,7 +125,19 @@ O humor segue uma regra editorial: zoa hábitos, nunca competência. O texto pre
 - Mês mais intenso, dia mais intenso, maior streak e dia da semana favorito, todos derivados do calendário diário.
 - Top 3 repositórios por contribuições e top linguagens ponderadas pelos repositórios em que houve contribuição.
 - Estrelas somadas dos repositórios próprios e número de seguidores.
-- Hora do dia favorita, derivada da amostra de commits. Só entra se um teste inicial na API confirmar que o fuso do autor é preservado. Caso contrário, o dado e a persona Coruja saem do lançamento.
+- Hora do dia favorita, derivada da amostra de commits, no horário local do autor. O teste do fuso (abaixo) confirmou que ele é recuperável, então o dado e a persona Coruja ficam no lançamento.
+
+### Teste do fuso do autor
+
+Feito em 09/12/2026 na API GraphQL, com commits reais de `torvalds/linux`, `rails/rails`, `vercel/next.js`, `antfu/eslint-config`, `sindresorhus/awesome` e deste repositório, comparados com o `git log` local.
+
+- `authoredDate` e `author.date` vêm sempre em UTC: o fuso do autor não é preservado na data de autoria. Um commit feito às 16h53 em Brasília (`-03:00` no git) chega como `19:53:37Z`.
+- `committer.date` preserva o fuso de quem commitou (`16:53:37-03:00` no mesmo commit). Quando o committer é o próprio autor, esse é o fuso do autor, e foi consistente em todos os perfis testados (`-08:00` em 100 de 100 commits de um perfil, `+09:00` em 75 de 75 de outro, `-03:00` neste repositório).
+- Quando o committer é o GitHub (merge, squash e edição pelo site) ou outra pessoa, o fuso não diz nada sobre o autor: no mesmo perfil apareceram `+01:00`, `+02:00`, `-04:00`, `-07:00` e `Z`.
+
+Decisão: a hora local de um commit é o instante de autoria visto no fuso da data de commit, e só entram os commits em que o committer é o próprio autor. Com menos de 20 commits assim na amostra, a hora não aparece. Isso deixa de fora quem só trabalha por pull requests com merge pelo site, em vez de mostrar uma hora errada.
+
+Limitações conhecidas: commits feitos em máquinas remotas configuradas em UTC (Codespaces, agentes na nuvem) entram com o fuso da máquina, não o da pessoa; e um commit refeito (amend ou rebase) em outro fuso leva o fuso novo. Nos perfis testados fora de UTC não apareceu nenhum commit do próprio autor em `Z`.
 
 ### Índice Vibecode
 
@@ -175,6 +187,7 @@ Se o tempo apertar, nesta ordem: estrelas e seguidores viram uma linha no slide 
   - dia mais intenso com empate;
   - Índice Vibecode com 0%, acima do limiar, e com amostra insuficiente;
   - trailers de coautoria em variações de maiúsculas e de ferramenta;
+  - hora favorita no fuso do autor, com commits sem fuso conhecido e com amostra insuficiente;
   - perfil sem repositórios públicos.
 - O cliente do GitHub, os stories e o card não têm testes automatizados neste escopo. São verificados manualmente no navegador, em viewport de celular, com três perfis: o do dono do projeto, um perfil muito grande e um perfil vazio.
 - A pré-visualização social é verificada colando o link de produção no X e no LinkedIn.

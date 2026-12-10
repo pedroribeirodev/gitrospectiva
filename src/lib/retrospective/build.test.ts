@@ -47,8 +47,31 @@ const sampled = (
 ): RawSampledRepository => ({
   nameWithOwner,
   rootEntries,
-  commits: messages.map((message) => ({ message, authoredAt: "2026-03-14T10:00:00-03:00" })),
+  commits: messages.map((message) => ({
+    message,
+    authoredAt: "2026-03-14T13:00:00Z",
+    committedAtByAuthor: "2026-03-14T10:00:00-03:00",
+  })),
 });
+
+/**
+ * Repositório amostrado com `count` commits iguais para cada par informado: a
+ * data de autoria (sempre em UTC, como a API devolve) e a data de commit com o
+ * fuso do autor, ou `null` quando quem commitou foi outra pessoa ou o GitHub.
+ */
+const sampledAt = (
+  commitsByDate: [authoredAt: string, committedAtByAuthor: string | null, count: number][],
+): RawSampledRepository => ({
+  nameWithOwner: "octocat/site",
+  rootEntries: [],
+  commits: commitsByDate.flatMap(([authoredAt, committedAtByAuthor, count]) =>
+    Array.from({ length: count }, () => ({ message: "Ajusta o fluxo de login", authoredAt, committedAtByAuthor })),
+  ),
+});
+
+/** Horas de commit de um perfil com a amostra informada. */
+const commitHoursOf = (sampledRepositories: RawSampledRepository[] | null) =>
+  buildRetrospective(rawProfile({ sampledRepositories }), YEAR).commitHours;
 
 /** `count` mensagens de commit iguais, com o trailer informado quando há. */
 const messages = (count: number, trailer?: string): string[] =>
@@ -633,5 +656,83 @@ describe("buildRetrospective", () => {
     ]);
 
     expect(vibecode).toMatchObject({ level: "undercover", sampledRepositories: 1, agentInstructionFiles: ["GEMINI.md"] });
+  });
+
+  it("aponta a hora favorita no horário local do autor, não em UTC", () => {
+    // 22h em Brasília é 1h da manhã seguinte em UTC: sem o fuso, quem commita à noite viraria madrugador.
+    const commitHours = commitHoursOf([
+      sampledAt([
+        ["2026-03-15T01:10:00Z", "2026-03-14T22:10:00-03:00", 12],
+        ["2026-03-14T17:30:00Z", "2026-03-14T14:30:00-03:00", 8],
+      ]),
+    ]);
+
+    expect(commitHours?.favoriteHour).toEqual({ hour: 22, commits: 12 });
+    expect(commitHours?.commits).toBe(20);
+  });
+
+  it("traz as 24 horas do dia com os commits de cada uma e o peso em relação à maior", () => {
+    const commitHours = commitHoursOf([
+      sampledAt([
+        ["2026-03-14T12:00:00Z", "2026-03-14T09:00:00-03:00", 20],
+        ["2026-03-14T02:59:59Z", "2026-03-13T23:59:59-03:00", 5],
+      ]),
+    ]);
+
+    expect(commitHours?.hours).toHaveLength(24);
+    expect(commitHours?.hours.map(({ hour }) => hour)).toEqual(Array.from({ length: 24 }, (_, hour) => hour));
+    expect(commitHours?.hours[9]).toEqual({ hour: 9, commits: 20, share: 1 });
+    expect(commitHours?.hours[23]).toEqual({ hour: 23, commits: 5, share: 0.25 });
+    expect(commitHours?.hours[0]).toEqual({ hour: 0, commits: 0, share: 0 });
+  });
+
+  it("soma os commits de todos os repositórios amostrados e, no empate, fica com a hora mais cedo", () => {
+    const commitHours = commitHoursOf([
+      sampledAt([["2026-05-02T23:00:00Z", "2026-05-02T20:00:00-03:00", 10]]),
+      sampledAt([["2026-05-02T11:00:00Z", "2026-05-02T08:00:00-03:00", 10]]),
+    ]);
+
+    expect(commitHours?.favoriteHour).toEqual({ hour: 8, commits: 10 });
+  });
+
+  it("usa o instante de autoria com o fuso do commit, mesmo quando o commit foi refeito depois", () => {
+    // Escrito às 9h e reescrito (rebase ou amend) às 18h: vale a hora em que foi escrito.
+    const commitHours = commitHoursOf([sampledAt([["2026-06-01T12:00:00Z", "2026-06-03T18:00:00-03:00", 20]])]);
+
+    expect(commitHours?.favoriteHour.hour).toBe(9);
+  });
+
+  it.each([
+    ["UTC", "2026-06-01T12:40:00Z", "2026-06-01T12:40:00Z", 12],
+    ["fuso positivo", "2026-06-01T12:40:00Z", "2026-06-01T21:40:00+09:00", 21],
+    ["fuso de meia hora", "2026-06-01T12:40:00Z", "2026-06-01T18:10:00+05:30", 18],
+    ["fuso que volta ao dia anterior", "2026-06-01T02:00:00Z", "2026-05-31T18:00:00-08:00", 18],
+  ])("converte a hora com %s", (_, authoredAt, committedAtByAuthor, hour) => {
+    expect(commitHoursOf([sampledAt([[authoredAt, committedAtByAuthor, 20]])])?.favoriteHour.hour).toBe(hour);
+  });
+
+  it("ignora commits sem fuso conhecido do autor", () => {
+    const commitHours = commitHoursOf([
+      sampledAt([
+        ["2026-03-14T04:00:00Z", null, 60],
+        ["2026-03-14T18:00:00Z", "2026-03-14T15:00:00-03:00", 20],
+      ]),
+    ]);
+
+    expect(commitHours?.favoriteHour).toEqual({ hour: 15, commits: 20 });
+    expect(commitHours?.commits).toBe(20);
+  });
+
+  it("não aponta hora quando menos de 20 commits têm fuso conhecido", () => {
+    const withTimeZone: [string, string, number] = ["2026-03-14T18:00:00Z", "2026-03-14T15:00:00-03:00", 19];
+
+    expect(commitHoursOf([sampledAt([withTimeZone])])).toBeNull();
+    expect(commitHoursOf([sampledAt([withTimeZone, ["2026-03-14T04:00:00Z", null, 80]])])).toBeNull();
+    expect(commitHoursOf([sampledAt([withTimeZone, ["data ilegível", "2026-03-14T15:00:00-03:00", 5]])])).toBeNull();
+  });
+
+  it("perfil sem amostra de commits não tem hora favorita", () => {
+    expect(commitHoursOf([])).toBeNull();
+    expect(commitHoursOf(null)).toBeNull();
   });
 });

@@ -30,8 +30,18 @@ export type RawProfileData = {
   sampledRepositories: RawSampledRepository[] | null;
 };
 
-/** Commit da amostra. `authoredAt` é a data de autoria em ISO 8601, com o fuso que a API devolveu. */
-export type RawSampledCommit = { message: string; authoredAt: string };
+/** Commit da amostra. */
+export type RawSampledCommit = {
+  message: string;
+  /** Data de autoria em ISO 8601. A API a devolve sempre em UTC, sem o fuso do autor. */
+  authoredAt: string;
+  /**
+   * Data de commit em ISO 8601 com o fuso de quem commitou, quando foi o
+   * próprio autor: é a única pista do fuso dele que a API preserva. `null`
+   * quando quem commitou foi outra pessoa ou o GitHub (merge e edição pelo site).
+   */
+  committedAtByAuthor: string | null;
+};
 
 /** Repositório amostrado: os nomes dos arquivos e pastas da raiz e os commits do autor no ano. */
 export type RawSampledRepository = {
@@ -86,6 +96,23 @@ export type YearActivity = {
   /** Os sete dias da semana, de domingo a sábado. */
   weekdays: WeekdayTotal[];
   favoriteWeekday: { weekday: number; contributions: number };
+};
+
+export type HourTotal = {
+  /** Hora do dia, de 0 a 23, no horário local do autor. */
+  hour: number;
+  commits: number;
+  share: Share;
+};
+
+/** Em que horas do dia o perfil commita, pelos commits da amostra com fuso conhecido do autor. */
+export type CommitHours = {
+  /** As 24 horas do dia, de 0 a 23. */
+  hours: HourTotal[];
+  /** A hora com mais commits; no empate, a mais cedo. */
+  favoriteHour: { hour: number; commits: number };
+  /** Commits que entraram na conta: os da amostra com fuso conhecido do autor. */
+  commits: number;
 };
 
 export type TopRepository = {
@@ -172,6 +199,8 @@ export type Retrospective = {
   otherContributions: number;
   /** `null` quando o calendário do ano não tem nenhuma contribuição. */
   activity: YearActivity | null;
+  /** `null` quando a amostra não tem commits suficientes com fuso conhecido do autor. */
+  commitHours: CommitHours | null;
   /** Até três repositórios, do que mais recebeu contribuições para o que menos recebeu. Vazio quando não há nenhum. */
   topRepositories: TopRepository[];
   /**

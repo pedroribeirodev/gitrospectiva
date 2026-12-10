@@ -174,13 +174,23 @@ type ProfileQueryData = {
     | null;
 };
 
+/**
+ * Commit da amostra como a API o devolve. `authoredDate` vem sempre em UTC; só
+ * a data do committer (`GitTimestamp`) preserva o fuso em que o commit foi feito.
+ */
+type SampledCommitNode = {
+  message: string;
+  authoredDate: string;
+  committer: { date: string | null; user: { id: string } | null } | null;
+};
+
 /** Um alias `r0`, `r1`… por repositório amostrado. `null` quando o repositório sumiu ou a API falhou só nele. */
 type CommitSamplesQueryData = { rateLimit?: RateLimit } & Record<
   string,
   | {
       root: { entries?: { name: string }[] | null } | null;
       defaultBranchRef: {
-        target: { history?: { nodes: ({ message: string; authoredDate: string } | null)[] | null } | null } | null;
+        target: { history?: { nodes: (SampledCommitNode | null)[] | null } | null } | null;
       } | null;
     }
   | null
@@ -223,6 +233,12 @@ function commitSamplesQuery(repositoryCount: number): string {
             nodes {
               message
               authoredDate
+              committer {
+                date
+                user {
+                  id
+                }
+              }
             }
           }
         }
@@ -363,7 +379,16 @@ async function fetchSampledRepositories(
         nameWithOwner,
         rootEntries: (repository.root?.entries ?? []).map((entry) => entry.name),
         commits: (repository.defaultBranchRef?.target?.history?.nodes ?? []).flatMap((commit) =>
-          commit ? [{ message: commit.message, authoredAt: commit.authoredDate }] : [],
+          commit
+            ? [
+                {
+                  message: commit.message,
+                  authoredAt: commit.authoredDate,
+                  // O fuso do committer só vale como fuso do autor quando os dois são a mesma pessoa.
+                  committedAtByAuthor: commit.committer?.user?.id === authorId ? commit.committer.date : null,
+                },
+              ]
+            : [],
         ),
       },
     ];

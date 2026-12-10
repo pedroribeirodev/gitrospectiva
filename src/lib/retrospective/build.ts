@@ -13,6 +13,7 @@ import type {
   WeekdayTotal,
   YearActivity,
 } from "./types";
+import { buildCommitHours } from "./commitHours";
 import { buildVibecodeIndex } from "./vibecode";
 
 const CONTRIBUTION_TYPES: ContributionType[] = ["commits", "pullRequests", "issues", "reviews"];
@@ -36,6 +37,7 @@ export function buildRetrospective(raw: RawProfileData, year: number): Retrospec
       raw.totalContributions - CONTRIBUTION_TYPES.reduce((sum, type) => sum + raw.contributionCounts[type], 0),
     ),
     activity: buildActivity(raw.calendar, year),
+    commitHours: buildCommitHours(raw.sampledRepositories),
     topRepositories: buildTopRepositories(raw.repositoryContributions),
     topLanguages: buildTopLanguages(raw.repositoryContributions),
     reach: buildReach(raw),

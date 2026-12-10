@@ -29,7 +29,7 @@ Em desenvolvimento a retrospectiva não fica em cache, então cada carregamento 
 Para ver casos-limite sem depender de perfis reais, `pnpm dev` também serve perfis inventados (definidos em `src/lib/retrospective/fixtures.ts`), sem falar com o GitHub:
 
 - `/2026/_fixture-cheio`: tudo preenchido, com nomes longos, números grandes e Índice Vibecode acima do limiar
-- `/2026/_fixture-dupla`: Índice Vibecode com alguma coautoria de IA, de uma ferramenta só
+- `/2026/_fixture-dupla`: Índice Vibecode com alguma coautoria de IA, de uma ferramenta só; commits sem fuso do autor, então sem hora favorita
 - `/2026/_fixture-artesanal`: Índice Vibecode com 0% e nenhum sinal de IA
 - `/2026/_fixture-disfarcado`: 0% de coautoria, mas com arquivo de instrução para agentes
 - `/2026/_fixture-sem-amostra`: a amostra de commits não pôde ser lida

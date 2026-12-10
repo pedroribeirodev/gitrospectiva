@@ -82,6 +82,14 @@ const WEEKDAYS = [
   { name: "sábado", initial: "S", quip: "Sábado é dia de side project. O sofá que espere." },
 ] as const;
 
+/** Leitura da hora favorita, por período do dia. Zoa o hábito, nunca o resultado. */
+const hourQuip = (hour: number): string => {
+  if (hour < 6) return "Madrugada adentro. O mundo dorme e você dá push.";
+  if (hour < 12) return "Commit antes do almoço. Tem gente que acorda disposta mesmo.";
+  if (hour < 18) return "Horário comercial, bonitinho. O RH agradece.";
+  return "Depois do expediente é que o código rende. O jantar que espere.";
+};
+
 export const texts = {
   site: {
     name: SITE_NAME,
@@ -151,6 +159,12 @@ export const texts = {
     weekdayQuip: (weekday: number) => WEEKDAYS[weekday]?.quip ?? "",
     weekdayDescription: (weekday: number, contributions: number) =>
       `${WEEKDAYS[weekday]?.name ?? ""}: ${contributionCount(contributions)}`,
+    hourLabel: "Sua hora favorita",
+    hourName: (hour: number) => `${hour}h`,
+    hourQuip,
+    hourCaption: (commits: number) => `Pelo horário local de ${commitCount(commits)} públicos.`,
+    hoursDescription: (hour: number, commits: number) =>
+      `Commits por hora do dia. O pico é às ${hour}h, com ${commitCount(commits)}.`,
   },
   repositories: {
     title: "Onde você gastou o ano",

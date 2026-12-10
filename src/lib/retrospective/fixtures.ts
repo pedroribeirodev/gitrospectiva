@@ -47,20 +47,39 @@ const TRAILERS = {
   aider: "Co-authored-by: aider (gpt-4o) <noreply@aider.chat>",
 };
 
-/** Repositório amostrado com `count` commits por trailer informado (`null` é commit sem coautoria). */
+/** Horas locais (fuso de Brasília) dos commits de fixture, em ciclo: pico às 22h, com a tarde em segundo lugar. */
+const COMMIT_HOURS = [22, 14, 22, 23, 10, 22, 15, 21, 22, 0, 14, 22, 9, 23, 16];
+
+/** Datas de um commit escrito na hora local informada, como o cliente as devolve: autoria em UTC e commit com o fuso do autor. */
+function commitDates(localHour: number): { authoredAt: string; committedAtByAuthor: string } {
+  const hour = String(localHour).padStart(2, "0");
+  const committedAtByAuthor = `2026-03-14T${hour}:20:00-03:00`;
+  return { authoredAt: new Date(committedAtByAuthor).toISOString(), committedAtByAuthor };
+}
+
+/**
+ * Repositório amostrado com `count` commits por trailer informado (`null` é commit sem coautoria).
+ * Com `mergedOnGitHub`, os commits entraram por merge no site e não trazem o fuso do autor.
+ */
+type SampleOptions = { rootEntries?: string[]; mergedOnGitHub?: boolean };
+
 const sampleOf = (
   nameWithOwner: string,
   commitsByTrailer: [trailer: string | null, count: number][],
-  rootEntries: string[] = ["README.md", "src"],
+  { rootEntries = ["README.md", "src"], mergedOnGitHub = false }: SampleOptions = {},
 ): RawSampledRepository => ({
   nameWithOwner,
   rootEntries,
-  commits: commitsByTrailer.flatMap(([trailer, count]) =>
-    Array.from({ length: count }, () => ({
-      message: trailer ? `Ajusta o fluxo de login\n\n${trailer}` : "Ajusta o fluxo de login",
-      authoredAt: "2026-03-14T10:00:00-03:00",
-    })),
-  ),
+  commits: commitsByTrailer
+    .flatMap(([trailer, count]) => Array.from({ length: count }, () => trailer))
+    .map((trailer, index) => {
+      const dates = commitDates(COMMIT_HOURS[index % COMMIT_HOURS.length]!);
+      return {
+        message: trailer ? `Ajusta o fluxo de login\n\n${trailer}` : "Ajusta o fluxo de login",
+        authoredAt: dates.authoredAt,
+        committedAtByAuthor: mergedOnGitHub ? null : dates.committedAtByAuthor,
+      };
+    }),
 });
 
 function profile(login: string, name: string, year: number, overrides: Partial<RawProfileData>): RawProfileData {
@@ -119,20 +138,27 @@ const FIXTURES: Record<string, (login: string, year: number) => RawProfileData> 
             [TRAILERS.copilot, 24],
             [null, 15],
           ],
-          ["AGENTS.md", "CLAUDE.md", ".cursor", ".cursorrules", ".windsurfrules", "GEMINI.md", ".clinerules"],
+          { rootEntries: ["AGENTS.md", "CLAUDE.md", ".cursor", ".cursorrules", ".windsurfrules", "GEMINI.md", ".clinerules"] },
         ),
         sampleOf(`${login}/dotfiles`, [[null, 100]]),
       ],
     }),
 
-  /** Alguma coautoria de IA, abaixo do limiar de vibe coder, com uma ferramenta só. */
+  /**
+   * Alguma coautoria de IA, abaixo do limiar de vibe coder, com uma ferramenta só.
+   * Os commits entraram por merge no site: sem fuso do autor, não há hora favorita.
+   */
   dupla: (login, year) =>
     profile(login, "Dupla Dinâmica", year, {
       sampledRepositories: [
-        sampleOf(`${login}/api`, [
-          [TRAILERS.copilot, 14],
-          [null, 66],
-        ]),
+        sampleOf(
+          `${login}/api`,
+          [
+            [TRAILERS.copilot, 14],
+            [null, 66],
+          ],
+          { mergedOnGitHub: true },
+        ),
       ],
     }),
 
@@ -146,7 +172,7 @@ const FIXTURES: Record<string, (login: string, year: number) => RawProfileData> 
   /** Nenhuma coautoria, mas com arquivo de instrução para agentes na raiz. */
   disfarcado: (login, year) =>
     profile(login, "Quem, Eu?", year, {
-      sampledRepositories: [sampleOf(`${login}/site`, [[null, 45]], ["README.md", "AGENTS.md"])],
+      sampledRepositories: [sampleOf(`${login}/site`, [[null, 45]], { rootEntries: ["README.md", "AGENTS.md"] })],
     }),
 
   /** Menos de três repositórios e uma linguagem só. Amostra pequena demais: Índice Vibecode sem dados. */

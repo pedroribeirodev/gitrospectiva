@@ -25,13 +25,13 @@ type Slide = { id: string; content: ReactNode };
  * sempre que há atividade: sem amostra, ele mesmo diz que está sem dados.
  */
 function slidesFor(retrospective: Retrospective): Slide[] {
-  const { activity, year, topRepositories, topLanguages, reach, vibecode } = retrospective;
+  const { activity, commitHours, year, topRepositories, topLanguages, reach, vibecode } = retrospective;
   const slides: Slide[] = [{ id: "opening", content: <OpeningSlide retrospective={retrospective} /> }];
   if (activity) {
     slides.push(
       { id: "total", content: <TotalSlide retrospective={retrospective} /> },
       { id: "heatmap", content: <HeatmapSlide activity={activity} year={year} /> },
-      { id: "rhythm", content: <RhythmSlide activity={activity} /> },
+      { id: "rhythm", content: <RhythmSlide activity={activity} commitHours={commitHours} /> },
     );
     if (topRepositories.length > 0) {
       slides.push({ id: "repositories", content: <RepositoriesSlide repositories={topRepositories} /> });
