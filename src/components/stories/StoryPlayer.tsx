@@ -81,9 +81,17 @@ export function StoryPlayer({ retrospective }: { retrospective: Retrospective })
     return () => window.removeEventListener("keydown", handleKey);
   }, [lastIndex]);
 
+  // Só depois de hidratar o player responde a toque e teclado. Declarado depois
+  // do efeito do teclado, para a marca aparecer com ele já ligado.
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => setInteractive(true), []);
+
   return (
     <MotionConfig reducedMotion="user">
-      <main className="relative isolate mx-auto h-dvh w-full max-w-md select-none overflow-hidden">
+      <main
+        data-interactive={interactive ? "" : undefined}
+        className="relative isolate mx-auto h-dvh w-full max-w-md select-none overflow-hidden"
+      >
         <ContributionBackdrop />
 
         <button

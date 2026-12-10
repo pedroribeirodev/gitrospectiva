@@ -17,6 +17,12 @@ const TOLERANCE = 1;
 const SLIDE = "[data-slide]";
 
 /**
+ * O player depois de hidratado. Antes disso ele ainda não escuta o teclado, e
+ * uma tecla apertada cedo demais se perde (acontece com o servidor frio do CI).
+ */
+const INTERACTIVE_PLAYER = "main[data-interactive]";
+
+/**
  * Quanto o conteúdo do slide visível passa da área útil do contêiner (a caixa
  * sem o padding), em cada lado, em pixels. Zero ou negativo é "cabe".
  */
@@ -52,6 +58,7 @@ for (const viewport of VIEWPORTS) {
     for (const fixture of fixtureNames) {
       test(`todo slide de ${fixture} cabe na tela`, async ({ page }) => {
         await page.goto(`/${YEAR}/${FIXTURE_PREFIX}${fixture}`);
+        await expect(page.locator(INTERACTIVE_PLAYER)).toBeVisible();
 
         const progress = page.getByRole("progressbar");
         const slideCount = Number(await progress.getAttribute("aria-valuemax"));
