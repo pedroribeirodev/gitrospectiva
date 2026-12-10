@@ -78,7 +78,7 @@ export const personas: Catalog = {
   artisan: {
     name: "Artesão",
     // Afirma só o que a amostra mostra: quem usa IA sem assinar o commit também chega aqui.
-    phrase: "Nos commits que a gente viu, nenhuma IA assinou embaixo. Se alguma ajudou, ficou nos bastidores.",
+    phrase: "Nos commits que a gente viu, nenhuma IA conhecida assinou embaixo. Se alguma ajudou, ficou nos bastidores.",
     leaningPhrase: null,
     color: "#e3b341",
     pixels: [

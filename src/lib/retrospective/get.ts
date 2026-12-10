@@ -16,8 +16,11 @@ export type RetrospectiveResult =
 const CACHE_SECONDS = 60 * 60 * 24;
 
 /**
- * Aumente quando o formato de `Retrospective` mudar, para que um deploy novo
- * não sirva retrospectivas guardadas no formato antigo.
+ * Aumente quando o formato de `Retrospective` mudar e também quando mudar o
+ * valor que um campo recebe para o mesmo perfil (um limiar, uma prioridade de
+ * persona). É a única coisa que invalida o cache: a chave não depende do
+ * código (ver `loadCached`), e sem o aumento o cache serve a resposta antiga
+ * por 24 horas, inclusive depois de um deploy.
  */
 const CACHE_VERSION = "v12";
 

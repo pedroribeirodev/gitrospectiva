@@ -59,8 +59,9 @@ const VIBECODE_LEVELS: Record<VibecodeLevel, { title: string; quip: string }> = 
     quip: "Nenhum commit assinado por IA, mas tem instrução para agente no seu repositório. A gente não viu nada.",
   },
   handmade: {
-    title: "Nenhuma IA assinou",
-    quip: "Zero coautoria na amostra e nenhuma instrução para agente à vista. Ou é tudo na mão, ou a IA trabalha sem assinar.",
+    // Só o que foi visto: a amostra tem limite, e uma ferramenta fora da lista assina sem ser reconhecida.
+    title: "Não vimos IA assinando",
+    quip: "Nenhuma coautoria de IA que a gente reconheça na amostra, nem instrução para agente à vista. Se foi tudo na mão, respeito. Se alguma ajudou, não deixou rastro que a gente saiba ler.",
   },
 };
 

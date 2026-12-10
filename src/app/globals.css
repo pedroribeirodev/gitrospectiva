@@ -1,20 +1,25 @@
 @import "tailwindcss";
 
 /*
- * Telas baixas (celulares pequenos): os slides apertam espaços e escondem o que é acessório.
+ * Telas baixas: os slides apertam espaços (`short`) e escondem o que é acessório (`tiny`).
  *
- * Em tela larga o player vira um palco com 3rem de margem (ver StoryPlayer), então o
- * slide tem 48px a menos que a janela. Ali cada layout só vale a partir de uma altura
- * de palco em que o teste de navegador já o mediu no celular: o normal a partir de 812,
- * o compacto a partir de 667 e o mínimo abaixo disso.
+ * Cada layout só vale a partir de uma altura em que o teste de navegador o mede:
+ * o normal a partir de 812px, o compacto a partir de 667 e o mínimo abaixo disso.
+ * Antes os cortes eram em 700 e 600, e nas alturas do meio (um celular de 740
+ * ou de 640, por exemplo) valia um layout que só cabia mais acima: o fim do
+ * slide ficava cortado.
+ *
+ * Em tela larga (48rem, o `md` do Tailwind) o player vira um palco com 48px de
+ * margem (o `100dvh-48px` do StoryPlayer), então o slide tem 48px a menos que
+ * a janela e os mesmos cortes ficam 48px acima.
  */
 @custom-variant short {
-  @media (max-height: 700px), (min-width: 768px) and (max-height: 859px) {
+  @media (max-height: 811px), (min-width: 48rem) and (max-height: 859px) {
     @slot;
   }
 }
 @custom-variant tiny {
-  @media (max-height: 600px), (min-width: 768px) and (max-height: 714px) {
+  @media (max-height: 666px), (min-width: 48rem) and (max-height: 714px) {
     @slot;
   }
 }

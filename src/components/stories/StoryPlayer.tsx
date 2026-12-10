@@ -61,7 +61,9 @@ const TAP_ZONE =
  * Seta ao lado do palco, só em tela larga, onde nada indicaria que um clique
  * na metade do slide troca de slide. É um atalho visual das áreas de toque:
  * fica fora da árvore de acessibilidade e do Tab para não duplicar os botões
- * "anterior" e "próximo", que já estão lá.
+ * "anterior" e "próximo", que já estão lá. Por isso também não pode ganhar o
+ * foco no clique: um elemento escondido com foco volta a aparecer para o leitor
+ * de tela, sem nome, e ao ser desabilitado no último slide largaria o foco no nada.
  */
 function StageArrow({ direction, onClick, disabled }: { direction: "back" | "forward"; onClick: () => void; disabled: boolean }) {
   return (
@@ -69,6 +71,7 @@ function StageArrow({ direction, onClick, disabled }: { direction: "back" | "for
       type="button"
       aria-hidden
       tabIndex={-1}
+      onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       disabled={disabled}
       className="hidden size-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-xl text-fog transition hover:border-contrib hover:text-white active:scale-95 disabled:cursor-default disabled:opacity-0 md:flex"
@@ -82,7 +85,9 @@ function StageArrow({ direction, onClick, disabled }: { direction: "back" | "for
  * Player de stories em tela cheia: toque na metade direita avança, na esquerda
  * volta, e a barra segmentada mostra a posição. Em tela larga o player não
  * estica: vira um palco com moldura no centro, com o fundo ocupando a tela e
- * uma seta de cada lado.
+ * uma seta de cada lado. O palco tem 48px a menos que a janela (o
+ * `100dvh-48px` da classe abaixo); os cortes de altura `short` e `tiny` do
+ * globals.css contam com esse número, em pixels, e mudam junto com ele.
  *
  * Camadas, de baixo para cima: fundo decorativo, áreas de toque (z-10),
  * conteúdo do slide (z-20, não intercepta toques) e cabeçalho (z-30, só o link
@@ -120,7 +125,7 @@ export function StoryPlayer({ retrospective }: { retrospective: Retrospective })
         <StageArrow direction="back" onClick={goBack} disabled={index === 0} />
         <main
           data-interactive={interactive ? "" : undefined}
-          className="relative isolate h-dvh w-full max-w-md select-none overflow-hidden md:h-[min(calc(100dvh-3rem),880px)] md:rounded-[2rem] md:border md:border-line md:bg-ink md:shadow-[0_0_140px_-40px] md:shadow-contrib/40"
+          className="relative isolate h-dvh w-full max-w-md select-none overflow-hidden md:h-[min(calc(100dvh-48px),880px)] md:rounded-[2rem] md:border md:border-line md:bg-ink md:shadow-[0_0_140px_-40px] md:shadow-contrib/40"
         >
           <ContributionBackdrop />
 

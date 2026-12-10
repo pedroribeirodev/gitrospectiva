@@ -1,4 +1,4 @@
-import { ContributionBackdrop, ScreenBackdrop } from "@/components/ContributionBackdrop";
+import { PageBackdrop } from "@/components/ContributionBackdrop";
 import { UsernameForm } from "@/components/UsernameForm";
 import { texts } from "@/content/texts";
 
@@ -16,8 +16,7 @@ export function ErrorScreen({ year, error, submitLabel = texts.errors.tryAnother
   const { emoji, title, body } = error;
   return (
     <main className="relative isolate mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-10 overflow-hidden px-6 py-12 md:overflow-visible">
-      <ContributionBackdrop className="md:hidden" />
-      <ScreenBackdrop />
+      <PageBackdrop />
       <header className="rise flex flex-col gap-4">
         <p aria-hidden className="text-6xl">
           {emoji}

@@ -37,6 +37,16 @@ export function ContributionBackdrop({ className = "" }: { className?: string })
   );
 }
 
+/** O fundo de uma página de coluna única (inicial, erro): a grade da coluna no celular e a de tela cheia em tela larga. */
+export function PageBackdrop() {
+  return (
+    <>
+      <ContributionBackdrop className="md:hidden" />
+      <ScreenBackdrop />
+    </>
+  );
+}
+
 /**
  * A mesma grade para a tela inteira, só em tela larga: ocupa o que sobra em
  * volta da coluna de conteúdo, para ela não ficar solta num fundo vazio.
