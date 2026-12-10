@@ -19,7 +19,8 @@ function PersonaPixels({ pixels, color }: { pixels: readonly string[]; color: st
       style={{ gridTemplateColumns: `repeat(${PERSONA_PIXEL_GRID}, minmax(0, 1fr))` }}
     >
       {pixels.flatMap((row, y) =>
-        Array.from(row.padEnd(PERSONA_PIXEL_GRID, ".").slice(0, PERSONA_PIXEL_GRID), (pixel, x) => {
+        // A grade chega completa do catálogo: o teste dele garante onze linhas de onze pixels válidos.
+        Array.from(row, (pixel, x) => {
           const opacity = PIXEL_OPACITY[pixel];
           return opacity === undefined ? (
             <span key={`${x}-${y}`} className="aspect-square rounded-[3px] bg-white/[0.04]" />

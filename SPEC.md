@@ -182,6 +182,7 @@ Se o tempo apertar, nesta ordem: estrelas e seguidores viram uma linha no slide 
 
 - Um bom teste aqui verifica comportamento observável: dado um conjunto de dados brutos de um perfil, qual retrospectiva sai. Não verifica funções internas, ordem de chamadas nem estrutura de componentes.
 - O único ponto de teste automatizado de comportamento é o construtor da retrospectiva. Por ser uma função pura, os testes usam dados brutos montados à mão e não precisam de rede, de mocks nem do relógio.
+- Além dele, dois testes de dados, sem comportamento próprio: o catálogo de personas (cada visual é uma grade completa de pixels válidos, para o slide não precisar corrigi-la) e a tabela com a persona de cada perfil de fixture, que passa pelo construtor e acusa a mudança que trocar a persona de um perfil.
 - Casos cobertos:
   - cada uma das oito personas é alcançada por um perfil representativo;
   - empates seguem a ordem de prioridade;

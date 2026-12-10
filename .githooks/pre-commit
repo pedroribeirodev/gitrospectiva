@@ -1,4 +1,24 @@
 #!/bin/sh
 # Bloqueia o commit quando o typecheck ou os testes falham.
 # Ativado por `pnpm install` (script "prepare" aponta core.hooksPath para .githooks).
-exec pnpm check
+#
+# Valida o que vai entrar no commit (o índice), não a pasta: com mudanças fora
+# do stage ou arquivos não rastreados, a pasta pode passar ou falhar por
+# trabalho que não faz parte deste commit.
+set -eu
+
+if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]; then
+  # A pasta é igual ao índice: valida no lugar, sem cópia.
+  exec pnpm check
+fi
+
+root=$(pwd)
+snapshot=$(mktemp -d)
+trap 'rm -rf "$snapshot"' EXIT
+
+git checkout-index --all --prefix="$snapshot/"
+ln -s "$root/node_modules" "$snapshot/node_modules"
+
+echo "pre-commit: validando só o que está no stage (há mudanças fora dele)." >&2
+cd "$snapshot"
+pnpm check
