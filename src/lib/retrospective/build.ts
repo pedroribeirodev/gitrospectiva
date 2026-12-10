@@ -14,6 +14,7 @@ import type {
   YearActivity,
 } from "./types";
 import { buildCommitHours } from "./commitHours";
+import { choosePersona } from "./persona";
 import { buildVibecodeIndex } from "./vibecode";
 
 const CONTRIBUTION_TYPES: ContributionType[] = ["commits", "pullRequests", "issues", "reviews"];
@@ -23,7 +24,7 @@ const CONTRIBUTION_TYPES: ContributionType[] = ["commits", "pullRequests", "issu
  * Função pura: sem I/O, sem relógio e sem aleatoriedade.
  */
 export function buildRetrospective(raw: RawProfileData, year: number): Retrospective {
-  return {
+  const metrics = {
     year,
     profile: {
       login: raw.login,
@@ -43,6 +44,7 @@ export function buildRetrospective(raw: RawProfileData, year: number): Retrospec
     reach: buildReach(raw),
     vibecode: buildVibecodeIndex(raw.sampledRepositories, raw.login),
   };
+  return { ...metrics, persona: choosePersona(metrics) };
 }
 
 /** Estrelas e seguidores do perfil; `null` quando não há nem umas nem outros. */

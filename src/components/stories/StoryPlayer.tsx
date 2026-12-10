@@ -10,6 +10,7 @@ import { HeatmapSlide } from "./HeatmapSlide";
 import { LanguagesSlide } from "./LanguagesSlide";
 import { slideVariants } from "./motion";
 import { OpeningSlide } from "./OpeningSlide";
+import { PersonaSlide } from "./PersonaSlide";
 import { ReachSlide } from "./ReachSlide";
 import { RepositoriesSlide } from "./RepositoriesSlide";
 import { RhythmSlide } from "./RhythmSlide";
@@ -19,10 +20,11 @@ import { VibecodeSlide } from "./VibecodeSlide";
 type Slide = { id: string; content: ReactNode };
 
 /**
- * A sequência de slides de uma retrospectiva. Ano sem atividade fica só com a
- * abertura, e um slide sem o que mostrar (nenhum repositório, nenhuma
- * linguagem, nenhuma estrela nem seguidor) é pulado. O Índice Vibecode aparece
- * sempre que há atividade: sem amostra, ele mesmo diz que está sem dados.
+ * A sequência de slides de uma retrospectiva. Ano sem atividade vai da
+ * abertura direto para a persona, e um slide sem o que mostrar (nenhum
+ * repositório, nenhuma linguagem, nenhuma estrela nem seguidor) é pulado. O
+ * Índice Vibecode aparece sempre que há atividade: sem amostra, ele mesmo diz
+ * que está sem dados. A persona fecha toda retrospectiva.
  */
 function slidesFor(retrospective: Retrospective): Slide[] {
   const { activity, commitHours, year, topRepositories, topLanguages, reach, vibecode } = retrospective;
@@ -44,6 +46,7 @@ function slidesFor(retrospective: Retrospective): Slide[] {
     }
     slides.push({ id: "vibecode", content: <VibecodeSlide vibecode={vibecode} year={year} /> });
   }
+  slides.push({ id: "persona", content: <PersonaSlide retrospective={retrospective} /> });
   return slides;
 }
 

@@ -25,14 +25,13 @@ export function OpeningSlide({ retrospective }: { retrospective: Retrospective }
         <h1 className="break-words text-5xl font-bold leading-[1.02] tracking-tight">{profile.displayName}</h1>
         <p className="mt-3 font-mono text-lg text-contrib">@{profile.login}</p>
       </motion.div>
+      {!activity && (
+        <motion.p variants={riseVariants} className="text-lg text-fog">
+          {texts.opening.emptyYear(year)}
+        </motion.p>
+      )}
       <motion.p variants={riseVariants} className="text-lg text-fog">
-        {activity ? (
-          <>
-            {texts.opening.hint} <span aria-hidden>→</span>
-          </>
-        ) : (
-          texts.opening.emptyYear(year)
-        )}
+        {texts.opening.hint} <span aria-hidden>→</span>
       </motion.p>
     </div>
   );

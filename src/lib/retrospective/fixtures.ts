@@ -201,8 +201,54 @@ const FIXTURES: Record<string, (login: string, year: number) => RawProfileData> 
   /** Ano com contribuições, mas sem repositório público, estrela ou seguidor: os três slides são pulados e o Índice Vibecode fica sem dados. */
   "sem-repos": (login, year) => profile(login, "Sem Repos Públicos", year, {}),
 
-  /** Nenhuma contribuição no ano: só a abertura. */
+  /** Nenhuma contribuição no ano: da abertura direto para a persona Modo Avião. */
   "ano-vazio": (login, year) => profile(login, "Ano Vazio", year, { calendar: calendar(year, () => 0) }),
+
+  /** Persona Coruja: mais da metade dos commits da amostra escritos de madrugada. */
+  "persona-coruja": (login, year) =>
+    profile(login, "Coruja da Silva", year, {
+      sampledRepositories: [
+        sampleOf(`${login}/api`, [
+          [TRAILERS.copilot, 6],
+          [null, 54],
+        ]),
+      ],
+    }),
+
+  /** Persona Maratonista de Streak: dois meses seguidos sem pular um dia. */
+  "persona-maratonista": (login, year) =>
+    profile(login, "Maratonista", year, {
+      calendar: calendar(year, (dayOfYear) =>
+        dayOfYear >= 100 && dayOfYear < 160 ? 1 + (dayOfYear % 4) : quietDay(dayOfYear),
+      ),
+    }),
+
+  /** Persona Guerreiro de Fim de Semana: quase tudo no sábado e no domingo. */
+  "persona-guerreiro": (login, year) =>
+    profile(login, "Guerreiro", year, {
+      calendar: calendar(year, (dayOfYear) => {
+        const weekday = new Date(Date.UTC(year, 0, 1 + dayOfYear)).getUTCDay();
+        if (weekday === 0 || weekday === 6) return dayOfYear % 3 === 0 ? 0 : 4;
+        return weekday === 3 ? 1 : 0;
+      }),
+    }),
+
+  /** Persona Revisor Implacável: mais reviews do que qualquer outra coisa. */
+  "persona-revisor": (login, year) =>
+    profile(login, "Revisor", year, {
+      contributionCounts: { commits: 10, pullRequests: 4, issues: 2, reviews: 27 },
+    }),
+
+  /** Persona Poliglota: quatro linguagens com fatia relevante do ano, e uma quinta de passagem. */
+  "persona-poliglota": (login, year) =>
+    profile(login, "Poliglota", year, {
+      repositoryContributions: [
+        commitsIn(`${login}/api`, 90, [language("Go", "#00ADD8", 80_000)]),
+        commitsIn(`${login}/app`, 80, [language("TypeScript", "#3178c6", 70_000), language("CSS", "#663399", 30_000)]),
+        commitsIn(`${login}/cli`, 70, [language("Rust", "#dea584", 50_000)]),
+        commitsIn(`${login}/notebooks`, 60, [language("Python", "#3572A5", 40_000)]),
+      ],
+    }),
 };
 
 /** Dados brutos da fixture com esse username, ou `null` quando o nome não existe. */

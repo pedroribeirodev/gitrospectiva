@@ -1,0 +1,98 @@
+import type { PersonaId, Retrospective } from "./types";
+
+/** Com menos contribuições do que isto no ano, o perfil esteve em Modo Avião. */
+const NEARLY_EMPTY_CONTRIBUTIONS = 10;
+
+/** A madrugada da Coruja: das 22h às 4h59, no horário local de quem commitou. */
+const isNightHour = (hour: number): boolean => hour >= 22 || hour < 5;
+
+/** A partir desta fração dos commits com hora conhecida feitos de madrugada, a hora é um sinal forte. */
+const STRONG_NIGHT_FRACTION = 0.3;
+
+/** A partir de tantos dias seguidos com contribuição, o streak é um sinal forte. */
+const STRONG_STREAK_DAYS = 30;
+
+/** A partir desta fração das contribuições no sábado e no domingo, o fim de semana é um sinal forte. */
+const STRONG_WEEKEND_FRACTION = 0.4;
+
+/** A partir desta fração de reviews entre commits, pull requests, issues e reviews, revisar é um sinal forte. */
+const STRONG_REVIEW_FRACTION = 0.3;
+
+/** Uma linguagem conta para o Poliglota quando tem pelo menos esta fatia do ano. */
+const RELEVANT_LANGUAGE_FRACTION = 0.1;
+
+/** A partir de tantas linguagens relevantes, a variedade é um sinal forte. */
+const STRONG_LANGUAGE_COUNT = 4;
+
+const SATURDAY = 6;
+const SUNDAY = 0;
+
+/** O que a escolha da persona lê: a retrospectiva já construída, sem a própria persona. */
+type PersonaSignals = Omit<Retrospective, "persona">;
+
+/** Fração de `part` em `total`; 0 quando não há total. */
+const fractionOf = (part: number, total: number): number => (total > 0 ? part / total : 0);
+
+/**
+ * As personas de hábito, na ordem de prioridade, cada uma com a sua pontuação:
+ * o quanto o sinal chegou perto do próprio limiar. A partir de 1 o sinal é forte.
+ */
+function habitScores({
+  activity,
+  commitHours,
+  contributionsByType,
+  topLanguages,
+}: PersonaSignals): [PersonaId, number][] {
+  // Sem hora favorita confiável (`commitHours` nulo), a Coruja não pontua.
+  const nightCommits = (commitHours?.hours ?? [])
+    .filter(({ hour }) => isNightHour(hour))
+    .reduce((sum, { commits }) => sum + commits, 0);
+
+  const weekdays = activity?.weekdays ?? [];
+  const weekend = weekdays
+    .filter(({ weekday }) => weekday === SATURDAY || weekday === SUNDAY)
+    .reduce((sum, { contributions }) => sum + contributions, 0);
+  const allWeek = weekdays.reduce((sum, { contributions }) => sum + contributions, 0);
+
+  const reviews = contributionsByType.find(({ type }) => type === "reviews")?.count ?? 0;
+  const allTypes = contributionsByType.reduce((sum, { count }) => sum + count, 0);
+
+  const relevantLanguages = topLanguages.filter(({ fraction }) => fraction >= RELEVANT_LANGUAGE_FRACTION).length;
+
+  return [
+    ["owl", fractionOf(nightCommits, commitHours?.commits ?? 0) / STRONG_NIGHT_FRACTION],
+    ["streakRunner", (activity?.longestStreak.days ?? 0) / STRONG_STREAK_DAYS],
+    ["weekendWarrior", fractionOf(weekend, allWeek) / STRONG_WEEKEND_FRACTION],
+    ["reviewer", fractionOf(reviews, allTypes) / STRONG_REVIEW_FRACTION],
+    // Uma linguagem só é o ponto de partida de todo perfil: a variedade pontua a partir da segunda.
+    ["polyglot", Math.max(0, relevantLanguages - 1) / (STRONG_LANGUAGE_COUNT - 1)],
+  ];
+}
+
+/**
+ * Escolhe a persona do perfil. Determinística, por prioridade:
+ * 1. Modo Avião, para ano vazio ou quase vazio;
+ * 2. Vibe Coder, com coautoria de IA acima do limiar do Índice Vibecode;
+ *    Artesão, com amostra suficiente e nenhum sinal de IA;
+ * 3. a primeira persona de hábito com sinal forte, na ordem de `habitScores`;
+ * 4. sem sinal forte, a de maior pontuação; no empate, a que vem antes na ordem.
+ *
+ * Os limiares do Índice Vibecode (amostra suficiente e proporção de vibe coder)
+ * são os do próprio índice: a persona nunca contradiz o slide anterior.
+ */
+export function choosePersona(signals: PersonaSignals): PersonaId {
+  const { activity, totalContributions, vibecode } = signals;
+  if (!activity || totalContributions < NEARLY_EMPTY_CONTRIBUTIONS) return "airplane";
+
+  if (vibecode.kind === "measured") {
+    if (vibecode.level === "vibe") return "vibeCoder";
+    if (vibecode.level === "handmade") return "artisan";
+  }
+
+  const scores = habitScores(signals);
+  const strong = scores.find(([, score]) => score >= 1);
+  if (strong) return strong[0];
+
+  // `reduce` só troca quando a pontuação é maior: no empate fica quem veio antes.
+  return scores.reduce((best, candidate) => (candidate[1] > best[1] ? candidate : best))[0];
+}

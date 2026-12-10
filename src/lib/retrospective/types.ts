@@ -184,6 +184,20 @@ export type VibecodeIndex =
       otherAgentInstructionFiles: number;
     };
 
+/**
+ * As personas de dev. Nome, frase, cor e visual de cada uma ficam no catálogo
+ * (`@/content/personas`); aqui é só a identidade, que a escolha devolve.
+ */
+export type PersonaId =
+  | "airplane"
+  | "vibeCoder"
+  | "artisan"
+  | "owl"
+  | "streakRunner"
+  | "weekendWarrior"
+  | "reviewer"
+  | "polyglot";
+
 /** A retrospectiva pronta para apresentação. Os stories e o card só leem isto. */
 export type Retrospective = {
   year: number;
@@ -212,4 +226,6 @@ export type Retrospective = {
   /** `null` quando o perfil não tem estrelas nem seguidores. */
   reach: Reach | null;
   vibecode: VibecodeIndex;
+  /** A persona do perfil, escolhida a partir de todo o resto. O mesmo perfil recebe sempre a mesma. */
+  persona: PersonaId;
 };

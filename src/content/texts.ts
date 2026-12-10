@@ -219,6 +219,10 @@ export const texts = {
       disclaimer: "O índice só enxerga repositórios públicos e uma amostra de commits.",
     },
   },
+  persona: {
+    label: (year: number) => `Em ${year}, você foi`,
+    footnote: "Escolhida pelos seus hábitos públicos do ano. Qual foi a dos seus amigos?",
+  },
   errors: {
     notFound: {
       emoji: "🔍",
