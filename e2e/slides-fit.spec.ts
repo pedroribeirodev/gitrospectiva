@@ -3,11 +3,18 @@ import { FIXTURE_PREFIX, fixtureNames } from "../src/lib/retrospective/fixtures"
 
 const YEAR = 2026;
 
-/** Telas de celular em que todo slide precisa caber, da mais alta para a mais baixa. */
+/**
+ * Telas em que todo slide precisa caber: as de celular, da mais alta para a
+ * mais baixa, e três de computador, onde o player vira um palco mais baixo que
+ * a janela: uma para cada layout de altura (normal, compacto e mínimo).
+ */
 const VIEWPORTS = [
   { width: 375, height: 812 },
   { width: 375, height: 667 },
   { width: 320, height: 568 },
+  { width: 1440, height: 900 },
+  { width: 1280, height: 800 },
+  { width: 1280, height: 650 },
 ];
 
 /** Folga, em pixels, para arredondamento de subpixel. */

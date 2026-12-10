@@ -34,7 +34,8 @@ export function OpeningSlide({ retrospective }: { retrospective: Retrospective }
         </motion.p>
       )}
       <motion.p variants={riseVariants} className="text-lg text-fog">
-        {texts.opening.hint} <span aria-hidden>→</span>
+        <span className="pointer-fine:hidden">{texts.opening.hint}</span>
+        <span className="hidden pointer-fine:inline">{texts.opening.hintPointer}</span> <span aria-hidden>→</span>
       </motion.p>
     </div>
   );

@@ -124,6 +124,7 @@ export const texts = {
   opening: {
     greeting: "Esse foi o ano de",
     hint: "Toque na direita para começar",
+    hintPointer: "Clique na direita ou use as setas do teclado",
     emptyYear: (year: number) => `Nenhuma contribuição pública em ${year}. Ano sabático também é ano.`,
   },
   total: {

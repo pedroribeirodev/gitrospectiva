@@ -3,7 +3,7 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { ContributionBackdrop } from "@/components/ContributionBackdrop";
+import { ContributionBackdrop, ScreenBackdrop } from "@/components/ContributionBackdrop";
 import { texts } from "@/content/texts";
 import type { Retrospective } from "@/lib/retrospective/types";
 import { CardSlide } from "./CardSlide";
@@ -58,8 +58,31 @@ const TAP_ZONE =
   "absolute inset-y-0 z-10 w-1/2 cursor-pointer outline-none [-webkit-tap-highlight-color:transparent] focus-visible:bg-white/5 disabled:cursor-default";
 
 /**
+ * Seta ao lado do palco, só em tela larga, onde nada indicaria que um clique
+ * na metade do slide troca de slide. É um atalho visual das áreas de toque:
+ * fica fora da árvore de acessibilidade e do Tab para não duplicar os botões
+ * "anterior" e "próximo", que já estão lá.
+ */
+function StageArrow({ direction, onClick, disabled }: { direction: "back" | "forward"; onClick: () => void; disabled: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-hidden
+      tabIndex={-1}
+      onClick={onClick}
+      disabled={disabled}
+      className="hidden size-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-xl text-fog transition hover:border-contrib hover:text-white active:scale-95 disabled:cursor-default disabled:opacity-0 md:flex"
+    >
+      {direction === "back" ? "←" : "→"}
+    </button>
+  );
+}
+
+/**
  * Player de stories em tela cheia: toque na metade direita avança, na esquerda
- * volta, e a barra segmentada mostra a posição.
+ * volta, e a barra segmentada mostra a posição. Em tela larga o player não
+ * estica: vira um palco com moldura no centro, com o fundo ocupando a tela e
+ * uma seta de cada lado.
  *
  * Camadas, de baixo para cima: fundo decorativo, áreas de toque (z-10),
  * conteúdo do slide (z-20, não intercepta toques) e cabeçalho (z-30, só o link
@@ -92,78 +115,83 @@ export function StoryPlayer({ retrospective }: { retrospective: Retrospective })
 
   return (
     <MotionConfig reducedMotion="user">
-      <main
-        data-interactive={interactive ? "" : undefined}
-        className="relative isolate mx-auto h-dvh w-full max-w-md select-none overflow-hidden"
-      >
-        <ContributionBackdrop />
+      <div className="relative isolate flex h-dvh items-center justify-center md:gap-6">
+        <ScreenBackdrop />
+        <StageArrow direction="back" onClick={goBack} disabled={index === 0} />
+        <main
+          data-interactive={interactive ? "" : undefined}
+          className="relative isolate h-dvh w-full max-w-md select-none overflow-hidden md:h-[min(calc(100dvh-3rem),880px)] md:rounded-[2rem] md:border md:border-line md:bg-ink md:shadow-[0_0_140px_-40px] md:shadow-contrib/40"
+        >
+          <ContributionBackdrop />
 
-        <button
-          type="button"
-          aria-label={texts.player.previous}
-          onClick={goBack}
-          disabled={index === 0}
-          className={`${TAP_ZONE} left-0`}
-        />
-        <button
-          type="button"
-          aria-label={texts.player.next}
-          onClick={goForward}
-          disabled={index === lastIndex}
-          className={`${TAP_ZONE} right-0`}
-        />
+          <button
+            type="button"
+            aria-label={texts.player.previous}
+            onClick={goBack}
+            disabled={index === 0}
+            className={`${TAP_ZONE} left-0`}
+          />
+          <button
+            type="button"
+            aria-label={texts.player.next}
+            onClick={goForward}
+            disabled={index === lastIndex}
+            className={`${TAP_ZONE} right-0`}
+          />
 
-        <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-col gap-3 px-4 pt-3">
-          <div
-            role="progressbar"
-            aria-label={texts.player.progress(index + 1, slides.length)}
-            aria-valuemin={1}
-            aria-valuemax={slides.length}
-            aria-valuenow={index + 1}
-            className="flex gap-1"
-          >
-            {slides.map(({ id }, segment) => (
-              <span key={id} className="h-1 flex-1 overflow-hidden rounded-full bg-white/20">
-                <motion.span
-                  className="block h-full origin-left rounded-full bg-contrib"
-                  initial={false}
-                  animate={{ scaleX: segment <= index ? 1 : 0 }}
-                  transition={{ duration: 0.3, ease: "easeOut" }}
-                />
-              </span>
-            ))}
-          </div>
-          <div className="flex items-center justify-between gap-3 px-2">
-            <p className="truncate font-mono text-xs uppercase tracking-widest text-contrib">
-              {texts.player.eyebrow(retrospective.year)}
-            </p>
-            <Link
-              href="/"
-              className="pointer-events-auto whitespace-nowrap rounded-full border border-line bg-surface px-4 py-2 text-sm font-bold transition hover:border-contrib active:scale-95"
+          <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-col gap-3 px-4 pt-3">
+            <div
+              role="progressbar"
+              aria-label={texts.player.progress(index + 1, slides.length)}
+              aria-valuemin={1}
+              aria-valuemax={slides.length}
+              aria-valuenow={index + 1}
+              className="flex gap-1"
             >
-              {texts.player.ownCta}
-            </Link>
-          </div>
-        </header>
-
-        <div aria-live="polite" className="pointer-events-none absolute inset-0 z-20">
-          <AnimatePresence mode="wait" initial={false}>
-            {slide && (
-              <motion.div
-                key={slide.id}
-                data-slide={slide.id}
-                variants={slideVariants}
-                initial="hidden"
-                animate="visible"
-                exit="exit"
-                className="absolute inset-0 flex flex-col px-6 pb-8 pt-24 short:pb-5 short:pt-20"
+              {slides.map(({ id }, segment) => (
+                <span key={id} className="h-1 flex-1 overflow-hidden rounded-full bg-white/20">
+                  <motion.span
+                    className="block h-full origin-left rounded-full bg-contrib"
+                    initial={false}
+                    animate={{ scaleX: segment <= index ? 1 : 0 }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
+                  />
+                </span>
+              ))}
+            </div>
+            <div className="flex items-center justify-between gap-3 px-2">
+              <p className="truncate font-mono text-xs uppercase tracking-widest text-contrib">
+                {texts.player.eyebrow(retrospective.year)}
+              </p>
+              <Link
+                href="/"
+                className="pointer-events-auto whitespace-nowrap rounded-full border border-line bg-surface px-4 py-2 text-sm font-bold transition hover:border-contrib active:scale-95"
               >
-                {slide.content}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </main>
+                {texts.player.ownCta}
+              </Link>
+            </div>
+          </header>
+
+          <div aria-live="polite" className="pointer-events-none absolute inset-0 z-20">
+            <AnimatePresence mode="wait" initial={false}>
+              {slide && (
+                <motion.div
+                  key={slide.id}
+                  data-slide={slide.id}
+                  variants={slideVariants}
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
+                  className="absolute inset-0 flex flex-col px-6 pb-8 pt-24 short:pb-5 short:pt-20"
+                >
+                  {slide.content}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </main>
+        <StageArrow direction="forward" onClick={goForward} disabled={index === lastIndex} />
+      </div>
     </MotionConfig>
   );
 }
