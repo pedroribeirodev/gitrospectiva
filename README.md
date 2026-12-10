@@ -24,7 +24,8 @@ Abra <http://localhost:3000>. Sem token dá para ver só os perfis inventados li
 
 - `pnpm test`: testes do construtor da retrospectiva e da regra do endereço canônico (Vitest)
 - `pnpm typecheck`: checagem de tipos
-- `pnpm test:e2e`: abre cada perfil de fixture em três telas de celular e falha se algum slide não couber, se algum botão estiver coberto, se a imagem do card não sair ou se o endereço com maiúsculas não redirecionar por HTTP (Playwright; na primeira vez, rode `pnpm exec playwright install chromium`)
+- `pnpm test:e2e`: abre cada perfil de fixture em nove telas de celular e três de computador e falha se algum slide não couber, se algum botão estiver coberto, se a imagem do card não sair ou se o endereço com maiúsculas não redirecionar por HTTP (Playwright; na primeira vez, rode `pnpm exec playwright install chromium`)
+- `pnpm persona:sample [origem]`: mostra a persona de uma amostra fixa de perfis reais e a contagem por persona (produção por padrão); para comparar antes e depois de mexer na escolha de persona
 - `pnpm build`: build de produção; `pnpm start` serve esse build, com cache e sem os perfis inventados, como na Vercel
 
 Em desenvolvimento a retrospectiva não fica em cache, então cada carregamento consulta o GitHub e mostra o código atual.

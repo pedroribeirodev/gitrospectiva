@@ -16,6 +16,10 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
+## Push é deploy
+
+Push no `main` publica em produção (a Vercel está ligada ao repositório): a revisão (`/code-review`) vem antes do push.
+
 ## Depois de cada push
 
 Rode `pnpm ci:watch` e só dê o trabalho por entregue com o CI verde. O job `slides-fit` roda com servidor frio e pega o que o pre-commit e o dev server local não pegam.
