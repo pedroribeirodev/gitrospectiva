@@ -198,6 +198,13 @@ export const texts = {
     /** A porcentagem inteira, para o número animado; `null` quando ela arredonda para menos de 1 e só o texto serve. */
     wholePercent: (fraction: number) => (Math.round(fraction * 100) >= 1 ? Math.round(fraction * 100) : null),
     unit: "dos commits com coautoria de IA",
+    /** O placar cru por trás da porcentagem. "Sem assinatura" é o que a amostra mostra: não afirma que não houve IA. */
+    scoreboard: (aiCommits: number, otherCommits: number) =>
+      `${formatNumber(aiCommits)} ${aiCommits === 1 ? "assinado" : "assinados"} por IA · ${formatNumber(otherCommits)} sem assinatura`,
+    hitTitle: "Seu hit do ano nos títulos de commit",
+    hitWord: (word: string) => `“${word}”`,
+    hitCount: (commits: number) => `em ${commitCount(commits)}`,
+    hitDescription: (word: string, commits: number) => `“${word}”, em ${commitCount(commits)}`,
     levelTitle: (level: VibecodeLevel) => VIBECODE_LEVELS[level].title,
     levelQuip: (level: VibecodeLevel) => VIBECODE_LEVELS[level].quip,
     toolsTitle: (count: number) => (count === 1 ? "Sua dupla do ano" : "Suas duplas do ano"),

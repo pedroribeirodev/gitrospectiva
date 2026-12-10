@@ -54,6 +54,8 @@ O humor segue uma regra editorial: zoa hábitos, nunca competência. O texto pre
 26. Como visitante, quero que a presença de arquivos de instrução para agentes nos meus repositórios conte como sinal, para que o índice reflita como eu realmente trabalho.
 27. Como visitante, quero que o índice se baseie em sinais verificáveis, para não ser acusado de vibecode só por escrever bons commits.
 28. Como visitante sem nenhum sinal de IA, quero um reconhecimento por isso, para ter o que postar também.
+28a. Como visitante, quero ver quantos commits foram assinados por IA e quantos não, para ter o contraste em números crus e não só em porcentagem.
+28b. Como visitante, quero ver a palavra que mais repeti nos títulos dos meus commits, para rir do meu "hit do ano".
 29. Como visitante, quero que o slide deixe claro que só repositórios públicos e uma amostra de commits foram analisados, para não levar o número como verdade absoluta.
 30. Como visitante, quero que o tom sobre IA seja celebratório e irônico, para poder compartilhar sem constrangimento.
 
@@ -147,6 +149,9 @@ Limitações conhecidas: commits feitos em máquinas remotas configuradas em UTC
 - Sinal secundário: presença de arquivos de instrução para agentes na raiz dos repositórios amostrados.
 - Heurísticas de estilo (tamanho de commit, formatação da mensagem, emoji) não são usadas.
 - Com amostra insuficiente, o índice é reportado como sem dados em vez de zero.
+- O slide mostra, junto da porcentagem, o placar cru da amostra: quantos commits têm assinatura de IA e quantos não têm. O texto diz "sem assinatura", não "sem IA": a ausência do trailer não prova que não houve IA.
+- Hit do ano: a palavra que aparece no título (primeira linha) de mais commits da amostra, sem diferenciar maiúsculas. Cada commit conta uma vez por palavra. Ficam de fora palavras com menos de três letras, artigos e preposições em português e inglês, e os títulos que o Git e o GitHub escrevem sozinhos (merge e revert). O empate fica com a primeira em ordem alfabética. Com menos de cinco commits para a palavra mais repetida, o hit não aparece. É o equivalente verificável do "prompt mais repetido", que não dá para medir.
+- O que cede espaço no slide: com ferramentas e hit na tela, a lista de arquivos de instrução não é mostrada (o sinal continua valendo para o nível e a persona); nas telas mínimas (até 600px de altura) o placar sai, e o hit também quando há ferramentas.
 
 ### Personas
 
@@ -202,6 +207,7 @@ Se o tempo apertar, nesta ordem: estrelas e seguidores viram uma linha no slide 
   - dia mais intenso com empate;
   - Índice Vibecode com 0%, acima do limiar, e com amostra insuficiente;
   - trailers de coautoria em variações de maiúsculas e de ferramenta;
+  - hit do ano: contagem por commit, só o título, palavras ignoradas, títulos gerados, empate e mínimo de commits;
   - hora favorita no fuso do autor, com commits sem fuso conhecido e com amostra insuficiente;
   - perfil sem repositórios públicos.
   - endereço canônico: maiúsculas e "@" no username, ano não suportado, username vazio, e o que não é retrospectiva passa sem redirecionar.

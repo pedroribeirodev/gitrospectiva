@@ -49,17 +49,24 @@ export function VibecodeSlide({ vibecode, year }: { vibecode: VibecodeIndex; yea
   const {
     level,
     fraction,
+    aiCommits,
     sampledCommits,
     sampledRepositories,
     tools,
     otherTools,
     agentInstructionFiles,
     otherAgentInstructionFiles,
+    topCommitWord,
   } = vibecode;
   const wholePercent = texts.vibecode.wholePercent(fraction);
+  // Os arquivos de instrução são o bloco que cede espaço: com ferramentas e hit
+  // na tela eles não cabem em nenhum celular; só com ferramentas, saem nas telas baixas.
+  const filesVisibility = tools.length === 0 ? undefined : topCommitWord ? "hidden" : "short:hidden";
+  // Ferramentas e hit juntos enchem a tela: os blocos se aproximam, e nas telas mínimas o hit sai.
+  const crowded = tools.length > 0 && topCommitWord !== null;
 
   return (
-    <div className="flex flex-1 flex-col justify-center gap-6 short:gap-3.5">
+    <div className={`flex flex-1 flex-col justify-center ${crowded ? "gap-5 short:gap-3" : "gap-6 short:gap-3.5"}`}>
       <div>
         <motion.h1 variants={riseVariants} className={LABEL}>
           {texts.vibecode.title}
@@ -76,6 +83,9 @@ export function VibecodeSlide({ vibecode, year }: { vibecode: VibecodeIndex; yea
             )}
           </span>
           <span className="mt-1 block text-lg text-fog">{texts.vibecode.unit}</span>
+          <span className="mt-1 block font-mono text-xs text-fog tiny:hidden">
+            {texts.vibecode.scoreboard(aiCommits, sampledCommits - aiCommits)}
+          </span>
         </motion.p>
       </div>
 
@@ -110,8 +120,25 @@ export function VibecodeSlide({ vibecode, year }: { vibecode: VibecodeIndex; yea
         </motion.div>
       )}
 
+      {topCommitWord && (
+        <motion.div variants={riseVariants} className={crowded ? "tiny:hidden" : undefined}>
+          <h2 className={LABEL}>{texts.vibecode.hitTitle}</h2>
+          <p
+            aria-label={texts.vibecode.hitDescription(topCommitWord.word, topCommitWord.commits)}
+            className="mt-1 flex items-baseline justify-between gap-3"
+          >
+            <span aria-hidden className="truncate text-2xl font-bold tracking-tight text-contrib short:text-xl">
+              {texts.vibecode.hitWord(topCommitWord.word)}
+            </span>
+            <span aria-hidden className="whitespace-nowrap font-mono text-sm text-fog">
+              {texts.vibecode.hitCount(topCommitWord.commits)}
+            </span>
+          </p>
+        </motion.div>
+      )}
+
       {agentInstructionFiles.length > 0 && (
-        <motion.div variants={riseVariants} className={tools.length > 0 ? "short:hidden" : undefined}>
+        <motion.div variants={riseVariants} className={filesVisibility}>
           <h2 className={LABEL}>{texts.vibecode.filesTitle}</h2>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {agentInstructionFiles.map((file) => (

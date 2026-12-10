@@ -153,6 +153,9 @@ export type AiTool = {
  */
 export type VibecodeLevel = "handmade" | "undercover" | "pair" | "vibe";
 
+/** A palavra mais repetida nos títulos dos commits amostrados, em minúsculas, e em quantos commits ela aparece. */
+export type TopCommitWord = { word: string; commits: number };
+
 /** O que a amostra de commits públicos diz sobre o uso de IA. */
 export type VibecodeIndex =
   | {
@@ -182,6 +185,11 @@ export type VibecodeIndex =
       agentInstructionFiles: string[];
       /** Arquivos de instrução encontrados que ficaram fora da lista. */
       otherAgentInstructionFiles: number;
+      /**
+       * O "hit do ano": a palavra que aparece no título de mais commits da amostra.
+       * `null` quando nenhuma se repete o bastante para ser hábito.
+       */
+      topCommitWord: TopCommitWord | null;
     };
 
 /**

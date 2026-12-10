@@ -736,3 +736,65 @@ describe("buildRetrospective", () => {
     expect(commitHoursOf(null)).toBeNull();
   });
 });
+
+const repeat = (count: number, message: string): string[] => Array.from({ length: count }, () => message);
+
+/** Mensagens todas diferentes, sem palavra em comum, para completar a amostra mínima. */
+const filler = (count: number): string[] => Array.from({ length: count }, (_, index) => `x${index}a`);
+
+/** O hit do ano de um perfil com as mensagens informadas, um repositório por lista. */
+const hitOf = (...repositories: string[][]) =>
+  measuredVibecodeOf(repositories.map((messages, index) => sampled(`octocat/repo-${index}`, messages))).topCommitWord;
+
+describe("hit do ano", () => {
+  it("é a palavra que aparece no título de mais commits, somando os repositórios e sem diferenciar maiúsculas", () => {
+    const hit = hitOf(
+      [...repeat(6, "fix: corrige login"), ...repeat(4, "Fix typo"), ...filler(10)],
+      [...repeat(3, "FIX build"), ...repeat(7, "ajusta testes")],
+    );
+
+    expect(hit).toEqual({ word: "fix", commits: 13 });
+  });
+
+  it("conta cada commit uma vez, mesmo com a palavra repetida no título", () => {
+    expect(hitOf([...repeat(5, "wip wip wip"), ...filler(15)])).toEqual({ word: "wip", commits: 5 });
+  });
+
+  it("só olha o título: corpo e trailers ficam de fora", () => {
+    const withBody = "ajustes\n\nclaude claude\n\nCo-Authored-By: Claude <noreply@anthropic.com>";
+
+    expect(hitOf([...repeat(20, withBody)])).toEqual({ word: "ajustes", commits: 20 });
+  });
+
+  it("ignora artigos, preposições e palavras de até duas letras", () => {
+    const hit = hitOf([...repeat(15, "add the fix for a bug in ci"), ...repeat(5, "ajusta o fluxo de login para o ci")]);
+
+    expect(hit).toEqual({ word: "add", commits: 15 });
+  });
+
+  it("ignora os títulos que o Git e o GitHub escrevem sozinhos", () => {
+    const hit = hitOf([
+      ...repeat(10, "Merge pull request #12 from octocat/feature"),
+      ...repeat(5, "Merge branch 'main' into feature"),
+      ...repeat(5, 'Revert "Adiciona cache"'),
+      ...repeat(5, "refactor cache"),
+      ...filler(5),
+    ]);
+
+    expect(hit).toEqual({ word: "cache", commits: 5 });
+  });
+
+  it("no empate fica com a primeira em ordem alfabética, sempre a mesma", () => {
+    expect(hitOf([...repeat(20, "zera fila antiga")])).toEqual({ word: "antiga", commits: 20 });
+  });
+
+  it("aceita palavras com acento e com dígitos", () => {
+    expect(hitOf([...repeat(20, "migração oauth2")])).toEqual({ word: "migração", commits: 20 });
+    expect(hitOf([...repeat(20, "oauth2")])).toEqual({ word: "oauth2", commits: 20 });
+  });
+
+  it("sai vazio quando nenhuma palavra chega a cinco commits", () => {
+    expect(hitOf([...repeat(4, "fix login"), ...filler(16)])).toBeNull();
+    expect(hitOf(filler(20))).toBeNull();
+  });
+});
