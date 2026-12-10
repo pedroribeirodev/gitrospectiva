@@ -118,7 +118,7 @@ describe("persona", () => {
       expect(personaOf({ sampledRepositories: [sampled(50, 30)] })).toBe("vibeCoder");
     });
 
-    it("Artesão: amostra suficiente e nenhum sinal de IA", () => {
+    it("Artesão: amostra suficiente, nenhum sinal de IA e nenhum hábito forte", () => {
       expect(personaOf({ sampledRepositories: [sampled(50)] })).toBe("artisan");
     });
 
@@ -163,7 +163,7 @@ describe("persona", () => {
     });
   });
 
-  describe("o uso de IA vem antes dos hábitos", () => {
+  describe("a coautoria de IA vem antes dos hábitos; a falta dela, depois", () => {
     // Streak de 365 dias, fim de semana e reviews acima do limiar e quatro linguagens; a madrugada vem da amostra.
     const everyStrongHabit: Partial<RawProfileData> = {
       calendar: calendar((_, weekday) => (isWeekend(weekday) ? 9 : 1)),
@@ -178,10 +178,18 @@ describe("persona", () => {
       expect(personaOf({ ...everyStrongHabit, sampledRepositories })).toBe("vibeCoder");
     });
 
-    it("Artesão vence qualquer hábito forte", () => {
+    // Não ver IA nos commits não prova que ela não foi usada: é o sinal mais fraco, e um hábito medido vale mais.
+    it("qualquer hábito forte vence o Artesão", () => {
       const sampledRepositories = [sampled(50, 0, ["README.md"], allAtNight)];
 
-      expect(personaOf({ ...everyStrongHabit, sampledRepositories })).toBe("artisan");
+      expect(personaOf({ ...everyStrongHabit, sampledRepositories })).toBe("owl");
+      expect(personaOf({ calendar: withStreak(45), sampledRepositories: [sampled(50)] })).toBe("streakRunner");
+      expect(personaOf({ contributionCounts: withReviews(50, 50), sampledRepositories: [sampled(50)] })).toBe("reviewer");
+    });
+
+    it("sem hábito forte, o Artesão vem antes da inclinação", () => {
+      // Streak de 29 dias: a inclinação mais alta possível, ainda abaixo do limiar.
+      expect(personaOf({ calendar: withStreak(29), sampledRepositories: [sampled(50)] })).toBe("artisan");
     });
 
     it("exatamente 40% de coautoria ainda não é Vibe Coder", () => {
@@ -189,19 +197,17 @@ describe("persona", () => {
     });
 
     it("um único commit com IA já tira o Artesão", () => {
-      expect(personaOf({ calendar: withStreak(45), sampledRepositories: [sampled(50, 1)] })).toBe("streakRunner");
+      expect(personaOf({ sampledRepositories: [sampled(50, 1)] })).toBe("streakRunner");
     });
 
     it("sem amostra suficiente não há Vibe Coder nem Artesão: 0% sem base não é 0%", () => {
-      expect(personaOf({ calendar: withStreak(45), sampledRepositories: [sampled(19)] })).toBe("streakRunner");
-      expect(personaOf({ calendar: withStreak(45), sampledRepositories: [sampled(19, 19)] })).toBe("streakRunner");
-      expect(personaOf({ calendar: withStreak(45), sampledRepositories: null })).toBe("streakRunner");
+      expect(personaOf({ sampledRepositories: [sampled(19)] })).toBe("streakRunner");
+      expect(personaOf({ sampledRepositories: [sampled(19, 19)] })).toBe("streakRunner");
+      expect(personaOf({ sampledRepositories: null })).toBe("streakRunner");
     });
 
     it("zero coautoria com arquivo de instrução para agentes não é Artesão: há sinal de IA", () => {
-      expect(
-        personaOf({ calendar: withStreak(45), sampledRepositories: [sampled(50, 0, ["README.md", "AGENTS.md"])] }),
-      ).toBe("streakRunner");
+      expect(personaOf({ sampledRepositories: [sampled(50, 0, ["README.md", "AGENTS.md"])] })).toBe("streakRunner");
     });
   });
 

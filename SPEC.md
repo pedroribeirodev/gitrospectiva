@@ -159,12 +159,14 @@ Limitações conhecidas: commits feitos em máquinas remotas configuradas em UTC
 - Oito personas: Modo Avião, Vibe Coder, Artesão, Coruja, Maratonista de Streak, Guerreiro de Fim de Semana, Revisor Implacável e Poliglota.
 - A escolha é determinística, por prioridade:
   1. Modo Avião, para ano vazio ou quase vazio.
-  2. Vibe Coder, com mais de 40% de commits com coautoria de IA; Artesão, com amostra suficiente e nenhum sinal de IA: exatamente 0% de coautoria e nenhum arquivo de instrução para agentes nos repositórios do perfil. Com 0% e arquivo de instrução, a frase do Artesão seria falsa, e a escolha segue para os hábitos.
+  2. Vibe Coder, com mais de 40% de commits com coautoria de IA.
   3. Coruja, Maratonista, Guerreiro de Fim de Semana, Revisor e Poliglota, nessa ordem, quando o sinal correspondente é forte.
-  4. Sem sinal forte, vence a persona de maior pontuação.
+  4. Artesão, com amostra suficiente e nenhum sinal de IA: exatamente 0% de coautoria e nenhum arquivo de instrução para agentes nos repositórios do perfil.
+  5. Sem nada disso, vence o hábito de maior pontuação.
+- O Artesão vinha no passo 2, antes dos hábitos, e a frase dele dizia que nenhuma IA tinha sido usada no ano. No dia do lançamento as pessoas reclamaram de receber Artesão usando IA todo dia: o site só enxerga a assinatura de coautoria no commit e os arquivos de instrução, e a maior parte do uso de IA não deixa nenhum dos dois. Não ver o sinal não prova a ausência. Por isso o Artesão passou para depois dos hábitos fortes, que são medidos, e a frase dele e a do nível "sem sinal de IA" do Índice Vibecode afirmam só o que a amostra mostra (nenhum commit visto com assinatura de IA) e admitem que a IA pode ter ajudado sem assinar.
 - A pontuação de um hábito é quanto do caminho até o limiar o sinal já andou, a partir do ponto de partida de qualquer perfil. O fim de semana só pontua acima de dois sétimos das contribuições, que é o esperado de uma semana uniforme.
 - Os hábitos medidos por fração têm amostra mínima, para que quatro contribuições num único sábado não virem um hábito: fim de semana e reviews só pontuam a partir de 20 contribuições, e a madrugada, a partir de 20 commits com fuso conhecido. A madrugada vai das 22h às 4h59, no horário local do autor.
-- A persona escolhida no passo 4 é uma inclinação, não um sinal forte. Cada persona de hábito tem uma segunda frase para esse caso, que não afirma o hábito: um perfil com streak de um dia não pode ler que não conhece dia sem commit. Como o streak de todo perfil com atividade é de pelo menos um dia, o Maratonista é a inclinação de quem não se destaca em nada, e a segunda frase dele só afirma que há um quadradinho verde no calendário.
+- A persona escolhida no passo 5 é uma inclinação, não um sinal forte. Cada persona de hábito tem uma segunda frase para esse caso, que não afirma o hábito: um perfil com streak de um dia não pode ler que não conhece dia sem commit. Como o streak de todo perfil com atividade é de pelo menos um dia, o Maratonista é a inclinação de quem não se destaca em nada, e a segunda frase dele só afirma que há um quadradinho verde no calendário.
 - Os limiares exatos de "sinal forte" e "amostra suficiente" são definidos na implementação e fixados pelos testes.
 - Os textos são rascunhados na implementação e aprovados pelo dono do projeto antes do lançamento.
 

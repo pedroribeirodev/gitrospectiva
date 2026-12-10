@@ -162,9 +162,14 @@ const FIXTURES: Record<string, (login: string, year: number) => RawProfileData> 
       ],
     }),
 
-  /** Amostra suficiente e nenhum sinal de IA: o reconhecimento de código artesanal. */
+  /**
+   * Amostra suficiente, nenhum sinal de IA e nenhum hábito forte: a persona Artesão.
+   * Os commits entram por merge no GitHub, sem fuso do autor, para a madrugada não virar o hábito forte.
+   */
   artesanal: (login, year) =>
-    profile(login, "Feito à Mão", year, { sampledRepositories: [sampleOf(`${login}/kernel`, [[null, 100]])] }),
+    profile(login, "Feito à Mão", year, {
+      sampledRepositories: [sampleOf(`${login}/kernel`, [[null, 100]], { mergedOnGitHub: true })],
+    }),
 
   /** A amostra de commits não pôde ser lida: Índice Vibecode sem dados, dizendo o motivo. */
   "sem-amostra": (login, year) => profile(login, "Sem Amostra", year, { sampledRepositories: null }),

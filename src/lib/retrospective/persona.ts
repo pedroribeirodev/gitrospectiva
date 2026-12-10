@@ -96,11 +96,15 @@ function habitScores({
  * Escolhe a persona do perfil. Determinística, por prioridade:
  * 1. Modo Avião, para ano vazio ou quase vazio;
  * 2. Vibe Coder, com coautoria de IA acima do limiar do Índice Vibecode;
- *    Artesão, com amostra suficiente e nenhum sinal de IA;
  * 3. a primeira persona de hábito com sinal forte, na ordem de `habitScores`;
- * 4. sem sinal forte, a de maior pontuação; no empate, a que vem antes na ordem.
+ * 4. Artesão, com amostra suficiente e nenhum sinal de IA;
+ * 5. sem nada disso, o hábito de maior pontuação; no empate, o que vem antes na ordem.
  *
- * Só no passo 4 a persona é uma inclinação (`leaning`), e não um sinal forte.
+ * O Artesão fica depois dos hábitos porque o sinal dele é uma ausência: não
+ * ver IA nos commits não prova que ela não foi usada (a maior parte do uso não
+ * deixa assinatura), e um hábito medido diz mais sobre o perfil.
+ *
+ * Só no passo 5 a persona é uma inclinação (`leaning`), e não um sinal forte.
  *
  * Os limiares do Índice Vibecode (amostra suficiente e proporção de vibe coder)
  * são os do próprio índice: a persona nunca contradiz o slide anterior.
@@ -111,14 +115,13 @@ export function choosePersona(signals: PersonaSignals): PersonaChoice {
   const { activity, totalContributions, vibecode } = signals;
   if (!activity || totalContributions < NEARLY_EMPTY_CONTRIBUTIONS) return strong("airplane");
 
-  if (vibecode.kind === "measured") {
-    if (vibecode.level === "vibe") return strong("vibeCoder");
-    if (vibecode.level === "handmade") return strong("artisan");
-  }
+  if (vibecode.kind === "measured" && vibecode.level === "vibe") return strong("vibeCoder");
 
   const scores = habitScores(signals);
   const strongHabit = scores.find(([, score]) => score >= 1);
   if (strongHabit) return strong(strongHabit[0]);
+
+  if (vibecode.kind === "measured" && vibecode.level === "handmade") return strong("artisan");
 
   // `reduce` só troca quando a pontuação é maior: no empate fica quem veio antes.
   const [persona] = scores.reduce((best, candidate) => (candidate[1] > best[1] ? candidate : best));
