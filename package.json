@@ -11,7 +11,7 @@
     "test:e2e": "playwright test",
     "check": "tsc --noEmit && vitest run",
     "ci:watch": "sh scripts/ci-watch.sh",
-    "prepare": "git config core.hooksPath .githooks"
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
