@@ -237,7 +237,7 @@ export const texts = {
     contributionsUnit: (total: number) => (total === 1 ? "contribuição" : "contribuições"),
     streakUnit: (days: number) => (days === 1 ? "dia de sequência" : "dias seguidos"),
     vibecodeLabel: "Índice Vibecode",
-    invite: (host: string) => `Descubra a sua em ${host}`,
+    inviteLead: "Descubra a sua em",
     alt: (username: string, persona: string, year: number) =>
       `Card-resumo de @${username} na ${SITE_NAME} ${year}: ${persona}`,
     fileName: (username: string, year: number) => `gitrospectiva-${year}-${username}.png`,

@@ -116,11 +116,13 @@ export function SummaryCard({ retrospective }: { retrospective: Retrospective })
           display: "flex",
           alignItems: "flex-end",
           justifyContent: "space-between",
+          gap: 40,
           borderTop: `2px solid ${LINE}`,
           paddingTop: 24,
         }}
       >
-        <div style={{ display: "flex", gap: 56 }}>
+        {/* Os números não encolhem; o convite fica em duas linhas, à direita, para nunca encostar neles. */}
+        <div style={{ display: "flex", gap: 56, flexShrink: 0 }}>
           {stats.map(({ value, label }) => (
             <div key={label} style={{ display: "flex", flexDirection: "column" }}>
               <span style={{ fontSize: 52, fontWeight: 700, lineHeight: 1, letterSpacing: -1 }}>{value}</span>
@@ -128,7 +130,10 @@ export function SummaryCard({ retrospective }: { retrospective: Retrospective })
             </div>
           ))}
         </div>
-        <span style={{ color: FOG, fontSize: 24 }}>{texts.card.invite(new URL(SITE_ORIGIN).host)}</span>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", flexShrink: 0, fontSize: 24 }}>
+          <span style={{ color: FOG }}>{texts.card.inviteLead}</span>
+          <span style={{ marginTop: 8, color: CONTRIB, fontWeight: 700 }}>{new URL(SITE_ORIGIN).host}</span>
+        </div>
       </div>
     </div>
   );
