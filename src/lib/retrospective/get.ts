@@ -30,8 +30,19 @@ const CACHE_VERSION = "v11";
  * Usa `unstable_cache` em vez de `use cache` de propósito: o cache precisa
  * sobreviver a deploys, e as entradas de `use cache` não são reaproveitadas
  * entre eles (ver a doc de `unstable_cache` do Next 16).
+ *
+ * O `.bind(null)` não é enfeite. O `unstable_cache` põe o texto da função na
+ * chave do cache, e esse texto é o código já minificado: a página e a rota do
+ * card são empacotadas à parte, com nomes diferentes, e cada uma gravava e lia
+ * sob a sua própria chave, consultando o GitHub duas vezes por perfil. O texto
+ * de uma função vinculada é sempre o mesmo ("[native code]"), então as duas
+ * rotas passam a dividir a entrada. A chave fica sendo só o que está na lista
+ * abaixo mais os argumentos: quem invalida o cache é o `CACHE_VERSION`, e uma
+ * mudança no código do construtor já não o invalida por acidente.
  */
-const loadCached = unstable_cache(loadCacheable, ["retrospective", CACHE_VERSION], { revalidate: CACHE_SECONDS });
+const loadCached = unstable_cache(loadCacheable.bind(null), ["retrospective", CACHE_VERSION], {
+  revalidate: CACHE_SECONDS,
+});
 
 /**
  * Carrega um resultado que vale para a requisição atual, mas não pode ir para

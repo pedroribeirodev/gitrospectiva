@@ -121,6 +121,7 @@ O humor segue uma regra editorial: zoa hábitos, nunca competência. O texto pre
 - A API é consultada com um único token de servidor, fine-grained e somente leitura de dados públicos, de preferência de uma conta dedicada.
 - Amostra de commits: até 100 commits do autor em 2026 em cada um dos 5 repositórios públicos com mais contribuições.
 - Cache de 24 horas por par username e ano. O username é normalizado para minúsculas antes de virar chave.
+- A página e a imagem do card dividem a mesma entrada do cache: quem chega primeiro consulta o GitHub, e a outra reaproveita. Para isso a função guardada é passada ao `unstable_cache` já vinculada (`.bind`), porque ele põe o texto da função na chave e as duas rotas são empacotadas com textos diferentes; sem isso cada perfil custava duas consultas completas, e o robô de uma rede social esperava a segunda para montar a pré-visualização. A chave depende só do `CACHE_VERSION`, do username e do ano.
 - Projetado para milhares de perfis únicos por dia com um token. Volumes acima disso exigem um pool de tokens ou um GitHub App e ficam fora deste escopo.
 
 ### Métricas
